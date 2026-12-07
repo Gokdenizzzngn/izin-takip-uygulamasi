@@ -103,6 +103,7 @@ export function ManagerPanelPage() {
                 <th>Hak edilen</th>
                 <th>Kullanılan</th>
                 <th>Bekleyen</th>
+                <th>Kalan</th>
                 <th>Kullanılabilir</th>
               </tr>
             </thead>
@@ -115,6 +116,7 @@ export function ManagerPanelPage() {
                   <td>{m.balance.earned}</td>
                   <td>{m.balance.used}</td>
                   <td>{m.balance.pending}</td>
+                  <td>{m.balance.remaining}</td>
                   <td>
                     <strong>{m.balance.available}</strong>
                   </td>

@@ -3,10 +3,21 @@ const dateFmt = new Intl.DateTimeFormat('tr-TR', {
   month: 'short',
   year: 'numeric',
 })
+// Timestamps (created_at, decided_at…) are UTC; show the business calendar day (SPEC §5.4).
+const timestampFmt = new Intl.DateTimeFormat('tr-TR', {
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+  timeZone: 'Europe/Istanbul',
+})
 const moneyFmt = new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' })
 
-/** "2026-12-14" -> "14 Ara 2026". Parsed as a local calendar date (no timezone shift). */
+/**
+ * "2026-12-14" -> "14 Ara 2026": a plain date is a calendar date (no timezone shift).
+ * "2026-12-07T23:30:00Z" -> "08 Ara 2026": a timestamp is shown as its Istanbul day.
+ */
 export function formatDate(iso: string): string {
+  if (iso.length > 10) return timestampFmt.format(new Date(iso))
   const [y, m, d] = iso.slice(0, 10).split('-').map(Number)
   return dateFmt.format(new Date(y, m - 1, d))
 }

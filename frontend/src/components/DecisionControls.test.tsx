@@ -25,6 +25,8 @@ describe('DecisionControls', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Reddet…' }))
     const reject = screen.getByRole('button', { name: 'Reddet' })
     expect(reject).toBeDisabled()
+    // Same limit as the API (ShortText), so an over-long note cannot even be typed.
+    expect(screen.getByLabelText('Red gerekçesi')).toHaveAttribute('maxLength', '1000')
 
     await userEvent.type(screen.getByLabelText('Red gerekçesi'), '   ')
     expect(reject).toBeDisabled() // whitespace is not a reason

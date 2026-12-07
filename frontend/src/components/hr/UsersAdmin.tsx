@@ -21,12 +21,21 @@ function ManagerSelect({
 }) {
   // Only active managers / HR can be assigned as a manager (SPEC §3).
   const options = users.filter((u) => u.is_active && u.role !== 'EMPLOYEE' && u.id !== excludeId)
+  // The current manager may no longer be assignable (deactivated / demoted while this user was
+  // inactive). Still show who it is: otherwise the select would silently read "Yok".
+  const current = users.find((u) => u.id === value)
+  const stale = current && !options.includes(current) ? current : null
   return (
     <select
       value={value ?? ''}
       onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)}
     >
       <option value="">— Yok (doğrudan İK) —</option>
+      {stale && (
+        <option value={stale.id} disabled>
+          {stale.full_name} ({stale.is_active ? `${ROLE_LABELS[stale.role]}, atanamaz` : 'pasif'})
+        </option>
+      )}
       {options.map((u) => (
         <option key={u.id} value={u.id}>
           {u.full_name} ({ROLE_LABELS[u.role]})

@@ -7,7 +7,11 @@ describe('format helpers', () => {
   it('formats ISO dates as calendar dates without a timezone shift', () => {
     // new Date('2026-01-01') would be UTC midnight and could render as 31 Dec in UTC-x zones.
     expect(formatDate('2026-01-01')).toBe('01 Oca 2026')
-    expect(formatDate('2026-12-07T23:30:00Z')).toBe('07 Ara 2026')
+  })
+
+  it('shows timestamps as the Istanbul calendar day (SPEC §5.4), not the UTC day', () => {
+    expect(formatDate('2026-12-07T23:30:00Z')).toBe('08 Ara 2026') // 02:30 in Istanbul
+    expect(formatDate('2026-12-07T20:30:00Z')).toBe('07 Ara 2026') // 23:30 in Istanbul
   })
 
   it('collapses single-day ranges', () => {

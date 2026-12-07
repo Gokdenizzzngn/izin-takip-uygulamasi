@@ -24,6 +24,7 @@ const USERS = [
   u(2, 'Mehmet Yönetici', 'MANAGER'),
   u(3, 'Ali Çalışan', 'EMPLOYEE', { manager_id: 2 }),
   u(4, 'Eski Yönetici', 'MANAGER', { is_active: false }),
+  u(5, 'Pasif Çalışan', 'EMPLOYEE', { is_active: false, manager_id: 4 }),
 ]
 
 describe('UsersAdmin', () => {
@@ -45,6 +46,16 @@ describe('UsersAdmin', () => {
     expect(options.join()).not.toContain('Mehmet Yönetici') // not themself
     expect(options.join()).not.toContain('Ali Çalışan') // employees cannot manage
     expect(options.join()).not.toContain('Eski Yönetici') // inactive
+  })
+
+  it('shows a current manager who can no longer be chosen instead of pretending there is none', async () => {
+    mockApi({ 'GET /api/users': USERS })
+    renderWithAuth(<UsersAdmin />)
+
+    const row = (await screen.findByText('Pasif Çalışan')).closest('tr')!
+    const managerSelect = within(row).getAllByRole('combobox')[1] as HTMLSelectElement
+    expect(managerSelect.value).toBe('4')
+    expect(managerSelect.selectedOptions[0].textContent).toBe('Eski Yönetici (pasif)')
   })
 
   it('sends a manager change and shows the API rejection', async () => {

@@ -16,7 +16,12 @@ export function DecisionControls({ kind, id }: Props) {
       <div className="decision">
         <label>
           Red gerekçesi
-          <textarea value={note} onChange={(e) => setNote(e.target.value)} rows={2} />
+          <textarea
+            value={note}
+            onChange={(e) => setNote(e.target.value)}
+            rows={2}
+            maxLength={1000}
+          />
         </label>
         <div className="row">
           <button

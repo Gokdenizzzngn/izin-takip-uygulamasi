@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from 'react'
-import { apiFetch } from '../api/client'
+import { ApiError, apiFetch } from '../api/client'
 import type { TokenResponse, User } from '../api/types'
 import { AuthContext, type AuthState } from './AuthContext'
 import { LOGOUT_EVENT, clearToken, getToken, setToken } from './token'
@@ -15,7 +15,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!getToken()) return
     apiFetch<User>('/auth/me')
       .then(setUser)
-      .catch(() => clearToken())
+      .catch((err) => {
+        // Only a rejected token is dropped. A server that is down or still starting (502/500,
+        // network error) says nothing about the token: keep it so a reload restores the session.
+        if (err instanceof ApiError && err.status === 401) clearToken()
+      })
       .finally(() => setLoading(false))
   }, [])
 
