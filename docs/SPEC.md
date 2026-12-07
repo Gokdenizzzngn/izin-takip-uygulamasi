@@ -11,27 +11,32 @@ Bir şirkette çalışanların izin ve avans taleplerini oluşturduğu, yönetic
 yönetici paneli, İK yönetim ekranları (kullanıcı, tatil, bakiye düzeltmesi), birim + E2E testler,
 `docker compose up` ile tek adımda çalışma.
 
-**Kapsam dışı [V]:** Yarım gün / saatlik izin, e-posta bildirimi, çok adımlı (yönetici → İK) onay,
-bordro entegrasyonu, avans geri ödeme takibi, dosya eki, çoklu şirket, yaşa bağlı ek izin hakkı,
+**Kapsam dışı [V]:** Yarım gün / saatlik izin, e-posta bildirimi, bordro entegrasyonu, avans geri ödeme takibi, dosya eki, çoklu şirket, yaşa bağlı ek izin hakkı,
 arife günlerinin yarım gün sayılması.
 
 ## 2. Roller ve yetkiler
 
 | Yetki | Çalışan | Yönetici | İK |
 |---|:-:|:-:|:-:|
-| Kendi izin/avans talebini oluşturma, görme, iptal (beklemedeyken) | ✓ | ✓ | ✓ |
+| Kendi izin/avans talebini oluşturma, görme, iptal (§4 kurallarıyla) | ✓ | ✓ | ✓ |
 | Kendi kalan izin hakkını görme | ✓ | ✓ | ✓ |
 | Doğrudan bağlı çalışanlarının taleplerini görme | – | ✓ | ✓ |
-| Doğrudan bağlı çalışanlarının taleplerini onaylama/reddetme | – | ✓ | – * |
+| **1. adım:** Doğrudan bağlı çalışanlarının taleplerine ön onay / red | – | ✓ | – |
+| **2. adım:** Yönetici onayından geçmiş taleplere son onay / red | – | – | ✓ |
 | Ekip paneli (bekleyen talepler, ekip bakiyeleri, izindekiler) | – | ✓ | ✓ (tüm şirket) |
 | Tüm talepleri görme | – | – | ✓ |
 | Kullanıcı oluşturma/düzenleme (rol, yönetici, işe giriş tarihi, aktiflik) | – | – | ✓ |
 | Resmi tatil yönetimi | – | – | ✓ |
 | İzin bakiyesi düzeltmesi (devir/manuel düzeltme kaydı) | – | – | ✓ |
 
-\* **[V] Onaylayıcı kuralı:** Bir talebi, talep sahibinin `manager_id` alanındaki kullanıcı onaylar.
-Talep sahibinin yöneticisi yoksa (örn. en üst yönetici, İK sorumlusu) talebi **herhangi bir İK kullanıcısı** onaylar.
-**Hiç kimse kendi talebini onaylayamaz/reddedemez.**
+**[K] İki adımlı onay (izin ve avans için ortak):**
+1. **Yönetici adımı:** Talep sahibinin `manager_id` alanındaki kullanıcı ön onay verir veya reddeder.
+2. **İK adımı:** Herhangi bir İK kullanıcısı son onayı verir veya reddeder. Talep ancak bu adımda `APPROVED` olur.
+- Talep sahibinin yöneticisi yoksa yönetici adımı atlanır, talep doğrudan İK adımında başlar [V].
+- **Hiç kimse kendi talebine hiçbir adımda karar veremez** (örn. İK çalışanının talebine başka bir İK kullanıcısı
+  karar verir) [V].
+- Gerekçe: Görev metni yönetici onayını istiyor, kullanıcı ise son kararın İK'da olmasını istedi; iki adımlı
+  akış ikisini de karşılar.
 
 - Yönetici de bir çalışandır; kendi talepleri kendi yöneticisine gider.
 - Yönetici yalnızca **doğrudan** bağlı çalışanları görür (alt kademeler kapsam dışı) [V].
@@ -47,11 +52,14 @@ hire_date (date), is_active, created_at`
 
 **LeaveRequest**
 `id, user_id, leave_type (ANNUAL|EXCUSE|UNPAID), start_date, end_date, working_days, reason,
-status, decided_by_id, decided_at, decision_note, created_at, updated_at`
+status, <karar alanları>, cancelled_at, created_at, updated_at`
 
 **AdvanceRequest**
-`id, user_id, amount NUMERIC(12,2), currency ('TRY'), reason, status, decided_by_id, decided_at,
-decision_note, created_at, updated_at`
+`id, user_id, amount NUMERIC(12,2), currency ('TRY'), reason, status, <karar alanları>,
+cancelled_at, created_at, updated_at`
+
+**Karar alanları** (her iki talep tablosunda):
+`manager_decided_by_id, manager_decided_at, manager_note, hr_decided_by_id, hr_decided_at, hr_note`
 
 **PublicHoliday**
 `id, date (unique), name`
@@ -62,15 +70,28 @@ decision_note, created_at, updated_at`
 ## 4. Talep durum akışı (izin ve avans için ortak)
 
 ```
-            ┌──────────► APPROVED   (onaylayıcı)
-PENDING ────┼──────────► REJECTED   (onaylayıcı, gerekçe zorunlu)
-            └──────────► CANCELLED  (talep sahibi)
+                  yönetici onayı                 İK onayı
+PENDING_MANAGER ───────────────► PENDING_HR ───────────────► APPROVED
+      │                              │                           │
+      │ yönetici reddi               │ İK reddi                  │ (sadece izin, başlangıçtan önce)
+      ▼                              ▼                           ▼
+  REJECTED                       REJECTED                    CANCELLED
+      
+PENDING_MANAGER / PENDING_HR ── talep sahibi iptali ──► CANCELLED
 ```
-- Sadece `PENDING` durumundaki talep onaylanabilir, reddedilebilir veya iptal edilebilir.
-  Diğer durumlardaki talebe bu işlemler → `409 Conflict`.
-- **[V]** Onaylanmış talep iptal edilemez (kapsam dışı; gerekirse İK bakiye düzeltmesiyle telafi eder).
-- Reddetmede `decision_note` (gerekçe) zorunludur; onayda isteğe bağlıdır.
-- Karar verildiğinde `decided_by_id`, `decided_at` kaydedilir.
+- Yöneticisi olan kullanıcının talebi `PENDING_MANAGER`, yöneticisi olmayanınki `PENDING_HR` ile başlar.
+- Yönetici yalnızca `PENDING_MANAGER`, İK yalnızca `PENDING_HR` durumundaki talebe karar verebilir.
+  Yanlış durumdaki talebe karar → `409 Conflict`.
+- Reddetmede not (gerekçe) zorunludur; onayda isteğe bağlıdır. Karar veren ve zaman ilgili adımın
+  alanlarına (`manager_*` / `hr_*`) yazılır.
+
+**İptal kuralları (yalnızca talep sahibi):**
+- `PENDING_MANAGER` veya `PENDING_HR` durumundaki her talep iptal edilebilir.
+- **[K] Onaylanmış izin talebi**, `bugün < start_date` olduğu sürece (yani izin başlangıcından bir önceki
+  güne kadar) iptal edilebilir. İptal edilen yıllık iznin günleri bakiyeye otomatik geri döner
+  (`used` yalnızca `APPROVED` talepleri sayar).
+- **[K] Onaylanmış avans talebi iptal edilemez.**
+- `REJECTED` / `CANCELLED` talep iptal edilemez. Kural ihlali → `409`.
 
 ## 5. İzin kuralları
 
@@ -107,7 +128,7 @@ PENDING ────┼──────────► REJECTED   (onaylayıc�
 ### 5.4 Kalan izin hakkı
 ```
 used      = Σ working_days  (ANNUAL ve APPROVED talepler)
-pending   = Σ working_days  (ANNUAL ve PENDING talepler)
+pending   = Σ working_days  (ANNUAL ve PENDING_MANAGER veya PENDING_HR talepler)
 adjust    = Σ LeaveBalanceAdjustment.days
 remaining = earned(hire_date, bugün) + adjust − used
 available = remaining − pending          ← yeni talep için kullanılabilir gün
@@ -120,10 +141,10 @@ available = remaining − pending          ← yeni talep için kullanılabilir 
 1. `end_date ≥ start_date`.
 2. `start_date ≥ bugün` (geçmişe dönük talep yok) [V].
 3. `working_days ≥ 1`.
-4. **Çakışma:** Kullanıcının `PENDING` veya `APPROVED` durumda olan, tarih aralığı kesişen başka bir izin talebi
-   varsa → `409` [V].
+4. **Çakışma:** Kullanıcının `PENDING_*` veya `APPROVED` durumda olan, tarih aralığı kesişen başka bir izin
+   talebi varsa → `409` [V].
 5. **Bakiye (sadece ANNUAL):** `working_days ≤ available` olmalı, değilse → `422 insufficient_balance`.
-6. **Onay anında tekrar kontrol:** ANNUAL talep onaylanırken `working_days ≤ remaining` tekrar doğrulanır
+6. **Son onay anında tekrar kontrol:** ANNUAL talep İK adımında onaylanırken `working_days ≤ remaining` tekrar doğrulanır
    (yani onay sonrası `remaining` negatife düşemez; arada İK negatif düzeltme yapmış olabilir).
    Yetersizse onay → `422 insufficient_balance`. Diğer bekleyen talepler bu kontrole dahil edilmez;
    onlar kendi onay anlarında aynı kontrolden geçer.
@@ -132,8 +153,8 @@ available = remaining − pending          ← yeni talep için kullanılabilir 
 ## 6. Avans kuralları [V]
 - `0 < amount ≤ 100.000,00 TRY`, en fazla 2 ondalık basamak. Para birimi sabit `TRY`.
 - `reason` zorunludur.
-- Bir kullanıcının aynı anda en fazla **1 adet `PENDING`** avans talebi olabilir → aksi halde `409`.
-- Onay akışı izinle aynıdır (Bölüm 4). Bakiye/limit takibi yoktur.
+- Bir kullanıcının aynı anda en fazla **1 adet bekleyen (`PENDING_*`)** avans talebi olabilir → aksi halde `409`.
+- Onay akışı izinle aynıdır (Bölüm 4, iki adımlı). Onaylanmış avans iptal edilemez. Bakiye/limit takibi yoktur.
 
 ## 7. Paneller ve ekranlar
 
@@ -142,10 +163,11 @@ available = remaining − pending          ← yeni talep için kullanılabilir 
 - Pano: kendi izin bakiyem (earned/used/pending/remaining/available), son taleplerim
 - İzin talebi formu (tarih seçilince iş günü sayısı ön izlemesi gösterilir)
 - Avans talebi formu
-- Taleplerim listesi (durum filtresi, beklemedeyken iptal)
+- Taleplerim listesi (durum filtresi, onay adımlarının geçmişi, §4'e uygunsa iptal butonu)
 
 **Yönetici paneli** (MANAGER; İK için şirket geneli)
-- Onay bekleyen talepler (izin + avans) — onayla / gerekçeyle reddet
+- Onay bekleyen talepler (izin + avans): yönetici `PENDING_MANAGER`, İK `PENDING_HR` taleplerini görür
+  — onayla / gerekçeyle reddet
 - Ekip üyeleri tablosu: ad, kıdem, kalan / kullanılabilir izin
 - Bugün ve bu hafta izinde olanlar
 - Özet sayılar: bekleyen talep sayısı, bu ay onaylanan izin günü, bekleyen avans toplamı
@@ -167,10 +189,10 @@ Tüm uçlar `/api` altında, JSON, `Authorization: Bearer <JWT>` (login hariç).
 | GET | `/leave-requests/preview?start_date&end_date` | giriş yapmış | iş günü ön izleme |
 | POST | `/leave-requests` | giriş yapmış | izin talebi oluştur |
 | GET | `/leave-requests?scope=mine\|team\|all&status=` | rol'e göre | listele (`team`: MANAGER/HR, `all`: HR) |
-| GET | `/leave-requests/{id}` | sahibi / onaylayıcı / HR | detay |
-| POST | `/leave-requests/{id}/approve` | onaylayıcı | onayla |
-| POST | `/leave-requests/{id}/reject` | onaylayıcı | reddet (`decision_note` zorunlu) |
-| POST | `/leave-requests/{id}/cancel` | sahibi | iptal |
+| GET | `/leave-requests/{id}` | sahibi / sahibin yöneticisi / HR | detay |
+| POST | `/leave-requests/{id}/approve` | sıradaki adımın onaylayıcısı | onayla (adım duruma göre belirlenir) |
+| POST | `/leave-requests/{id}/reject` | sıradaki adımın onaylayıcısı | reddet (`note` zorunlu) |
+| POST | `/leave-requests/{id}/cancel` | sahibi | iptal (§4 iptal kuralları) |
 | — | `/advance-requests…` | | izinle aynı desen (preview hariç) |
 | GET | `/team` | MANAGER, HR | ekip üyeleri + bakiyeleri |
 | GET | `/dashboard/summary` | MANAGER, HR | panel özet sayıları |
@@ -193,11 +215,19 @@ Tüm uçlar `/api` altında, JSON, `Authorization: Bearer <JWT>` (login hariç).
 ## 10. Test stratejisi
 - **Birim (saf fonksiyon):** iş günü sayımı (hafta sonu, tatil, ay/yıl geçişi), kıdem hak edişi
   (sınır değerler: 0, 1, 5, 6, 14, 15 yıl, 29 Şubat), bakiye hesabı.
-- **API/entegrasyon (pytest + gerçek PostgreSQL):** her rol için yetki matrisi (403'ler), durum geçişleri
-  (409'lar), bakiye yetersizliği, çakışma, onay sonrası bakiye düşümü, kendi talebini onaylayamama.
+- **API/entegrasyon (pytest + gerçek PostgreSQL):** her rol için yetki matrisi (403'ler), iki adımlı durum
+  geçişleri ve yanlış adımda karar (409), yöneticisiz kullanıcının doğrudan İK adımından başlaması, bakiye
+  yetersizliği, çakışma, son onay sonrası bakiye düşümü, kendi talebine karar verememe, onaylı iznin
+  başlangıçtan önce iptali (bakiye iadesi) ve başlangıç günü/sonrası iptal reddi, onaylı avansın iptal edilememesi.
 - **Frontend birim (vitest):** form doğrulama ve kritik bileşenler.
-- **E2E (Playwright):** (1) çalışan yıllık izin ister → yönetici onaylar → çalışanın bakiyesi düşer;
-  (2) avans talebi → yönetici reddeder → çalışan gerekçeyi görür; (3) yetkisiz sayfaya erişim engellenir.
+- **E2E (Playwright):** (1) çalışan yıllık izin ister → yönetici ön onay → İK son onay → çalışanın bakiyesi
+  düşer; (2) avans talebi → yönetici reddeder → çalışan gerekçeyi görür; (3) yetkisiz sayfaya erişim engellenir.
 
 ## 11. Açık sorular
 _(Şu an yok. Uygulama sırasında çıkanlar buraya eklenir.)_
+
+## 12. Değişiklik geçmişi
+- **v1.1:** Kullanıcı geri bildirimi → tek adımlı yönetici onayı yerine **iki adımlı Yönetici → İK onayı**
+  (kullanıcı başta "sadece İK" istedi; görev metniyle çelişki bildirildi, iki adımlı akış seçildi).
+  Onaylı **izin** başlangıçtan bir gün öncesine kadar iptal edilebilir; onaylı avans iptal edilemez.
+- **v1.0:** İlk sürüm.

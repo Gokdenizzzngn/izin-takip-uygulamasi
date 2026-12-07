@@ -10,7 +10,7 @@
 ## Aşama 1 — Spesifikasyon ve plan ☑
 - ☑ `docs/SPEC.md` (roller, veri modeli, durum akışı, hak ediş, API, test stratejisi)
 - ☑ `docs/PLAN.md` (bu dosya)
-- **DoD:** Kullanıcı SPEC'teki [V] varsayımlarını gözden geçirdi.
+- ☑ **DoD:** Kullanıcı SPEC'teki [V] varsayımlarını gözden geçirdi → SPEC v1.1 (iki adımlı onay, onaylı izin iptali).
 
 ## Aşama 2 — Altyapı iskeleti
 1. `backend/`: uv projesi, FastAPI app factory, ayarlar (`pydantic-settings`), `/api/health`
@@ -34,12 +34,15 @@
 1. `domain/working_days.py` — iş günü sayımı
 2. `domain/entitlement.py` — kıdeme göre kümülatif hak ediş
 3. `domain/balance.py` — earned/used/pending/remaining/available
+4. `domain/workflow.py` — iki adımlı onay ve iptal kuralları (Aşama 5'te API'ye bağlanır)
 - **Testler önce yazılır:** SPEC §10'daki sınır değerlerin tamamı.
 - **DoD:** domain testleri yeşil, domain modülü DB/FastAPI import etmiyor.
 
 ## Aşama 5 — Talep iş akışı API'si
 1. İzin: preview, create (SPEC §5.5 doğrulamaları), list (scope), detail, approve/reject/cancel
-2. Onaylayıcı çözümü (manager_id, yoksa İK; kendi talebi yasak), `SELECT … FOR UPDATE`
+2. İki adımlı durum makinesi (`domain/workflow.py`, saf fonksiyon): PENDING_MANAGER → PENDING_HR → APPROVED,
+   yöneticisiz kullanıcı için PENDING_HR başlangıcı, kendi talebine karar yasağı, iptal kuralları
+   (onaylı izin `bugün < start_date`); karar uçlarında `SELECT … FOR UPDATE`
 3. Avans: create (limit, tek pending), list, approve/reject/cancel
 4. `/me/balance`, `/team`, `/dashboard/summary`
 5. İK: `/users` CRUD (döngü kontrolü), `/holidays`, `/balance-adjustments`
