@@ -7,6 +7,7 @@ from app.domain.enums import LeaveType
 from app.domain.errors import InvalidState, RuleViolation
 
 MAX_ADVANCE_AMOUNT = Decimal("100000.00")
+MAX_LEAVE_RANGE_DAYS = 366
 REASON_REQUIRED_TYPES = frozenset({LeaveType.EXCUSE, LeaveType.UNPAID})
 
 
@@ -17,6 +18,16 @@ def _blank(text: str | None) -> bool:
 def ranges_overlap(a_start: date, a_end: date, b_start: date, b_end: date) -> bool:
     """Inclusive date ranges overlap."""
     return a_start <= b_end and b_start <= a_end
+
+
+def validate_date_range(start_date: date, end_date: date) -> None:
+    """Check before counting working days: the range must be ordered and at most 366 days."""
+    if end_date < start_date:
+        raise RuleViolation("invalid_date_range", "Bitiş tarihi başlangıçtan önce olamaz.")
+    if (end_date - start_date).days + 1 > MAX_LEAVE_RANGE_DAYS:
+        raise RuleViolation(
+            "range_too_long", "Bir izin talebi en fazla 1 yıllık aralık kapsayabilir."
+        )
 
 
 def validate_new_leave(
@@ -30,8 +41,7 @@ def validate_new_leave(
     available_days: int,
     has_overlap: bool,
 ) -> None:
-    if end_date < start_date:
-        raise RuleViolation("invalid_date_range", "Bitiş tarihi başlangıçtan önce olamaz.")
+    validate_date_range(start_date, end_date)
     if start_date < today:
         raise RuleViolation("start_in_past", "Geçmiş tarihli izin talebi oluşturulamaz.")
     if working_days < 1:

@@ -11,6 +11,7 @@ from app.domain.requests import (
     MAX_ADVANCE_AMOUNT,
     ensure_balance_for_approval,
     ranges_overlap,
+    validate_date_range,
     validate_new_advance,
     validate_new_leave,
 )
@@ -52,6 +53,23 @@ def test_leave_may_start_today():
 def test_end_before_start_is_rejected():
     with pytest.raises(RuleViolation) as exc:
         leave(start_date=FRI, end_date=MON)
+    assert code_of(exc) == "invalid_date_range"
+
+
+def test_date_range_up_to_366_days_is_allowed():
+    validate_date_range(date(2027, 1, 1), date(2028, 1, 1))  # 366 days inclusive
+
+
+def test_date_range_longer_than_366_days_is_rejected():
+    # Also protects day-by-day counting from absurd ranges (e.g. year 9999).
+    with pytest.raises(RuleViolation) as exc:
+        validate_date_range(date(2027, 1, 1), date(2028, 1, 2))
+    assert code_of(exc) == "range_too_long"
+
+
+def test_validate_date_range_rejects_reversed_range():
+    with pytest.raises(RuleViolation) as exc:
+        validate_date_range(FRI, MON)
     assert code_of(exc) == "invalid_date_range"
 
 
