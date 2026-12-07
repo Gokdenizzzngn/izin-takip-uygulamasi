@@ -1,0 +1,17 @@
+Bu aşamada kod yazma becerinizden çok, Claude Code ve Codex gibi yapay zekâ kodlama ajanlarını ne ölçüde etkin ve verimli kullanabildiğinizi değerlendirmeyi amaçlıyoruz.
+
+Görev: Bir izin ve talep takip uygulaması geliştirmenizi bekliyoruz. Kapsam şöyledir:
+- Roller: çalışan, yönetici ve İK
+- İzin ve avans talebi oluşturma; yönetici tarafından onaylama veya reddetme
+- Kalan izin hakkı hesaplaması ve yönetici paneli
+- Birim ve uçtan uca testler
+- docker compose up komutuyla tek adımda çalıştırılabilir olması
+
+Programlama dili ve framework tercihi tamamen size aittir. Kodun büyük bölümünün AI ajanı tarafından yazılmasını bekliyoruz. Çalışma süresi 48 saattir.
+
+Teslim: Aşağıdaki materyalleri bu maile yanıt olarak iletmenizi rica ederiz:
+1. Commit geçmişini içeren GitHub repo bağlantısı.
+2. Ajan oturum kayıtlarınız. Ham kayıtları (Claude Code için /export veya ~/.claude/projects/, Codex için ~/.codex/sessions/) bir LLM aracılığıyla okunabilir bir Markdown dosyasına dönüştürmenizi rica ederiz. Sizin yazdığınız promptlar birebir korunmalıdır. Ajanın yanıtları ve gerçekleştirdiği işlemler özetlenebilir. Şifre, API anahtarı gibi hassas bilgilerin kayıtlara yansımamasına dikkat etmenizi önemle rica ederiz.
+3. Kullandıysanız CLAUDE.md / AGENTS.md, plan ve spesifikasyon dosyaları.
+
+Değerlendirmemizde ortaya çıkan ürünün kendisinden çok, ajanı nasıl yönettiğinize odaklanacağız: planlama yaklaşımınız, doğrulama süreçleriniz ve hataları fark etme becerinizi inceleyeceğiz.
