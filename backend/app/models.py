@@ -20,25 +20,19 @@ from sqlalchemy.orm import Mapped, declared_attr, mapped_column, relationship
 
 from app.db import Base
 
+# Enums live in the pure domain layer; re-exported here for existing imports.
+from app.domain.enums import LeaveType, RequestStatus, Role
 
-class Role(enum.StrEnum):
-    EMPLOYEE = "EMPLOYEE"
-    MANAGER = "MANAGER"
-    HR = "HR"
-
-
-class LeaveType(enum.StrEnum):
-    ANNUAL = "ANNUAL"
-    EXCUSE = "EXCUSE"
-    UNPAID = "UNPAID"
-
-
-class RequestStatus(enum.StrEnum):
-    PENDING_MANAGER = "PENDING_MANAGER"
-    PENDING_HR = "PENDING_HR"
-    APPROVED = "APPROVED"
-    REJECTED = "REJECTED"
-    CANCELLED = "CANCELLED"
+__all__ = [
+    "AdvanceRequest",
+    "LeaveBalanceAdjustment",
+    "LeaveRequest",
+    "LeaveType",
+    "PublicHoliday",
+    "RequestStatus",
+    "Role",
+    "User",
+]
 
 
 def _str_enum(enum_cls: type[enum.Enum]) -> Enum:
