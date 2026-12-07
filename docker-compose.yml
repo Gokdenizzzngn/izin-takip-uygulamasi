@@ -1,0 +1,47 @@
+name: izin-takip
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-izin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-izin}
+      POSTGRES_DB: ${POSTGRES_DB:-izin_takip}
+    ports:
+      # 5433 on the host to avoid clashing with a locally installed PostgreSQL.
+      - "5433:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-izin}:${POSTGRES_PASSWORD:-izin}@db:5432/${POSTGRES_DB:-izin_takip}
+      JWT_SECRET: ${JWT_SECRET:-dev-insecure-secret-change-me}
+      SEED_PASSWORD: ${SEED_PASSWORD:-Demo123!}
+    ports:
+      - "8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  db-data:
