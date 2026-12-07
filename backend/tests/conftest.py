@@ -17,6 +17,8 @@ TEST_DATABASE_URL = os.environ.get(
 )
 # Must be set before any `app` import so settings/engine pick up the test database.
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
+# Test-only signing key (a developer's .env, if any, is not needed to run the tests).
+os.environ.setdefault("JWT_SECRET", "test-only-jwt-secret-not-used-anywhere-else")
 
 from collections.abc import Iterator  # noqa: E402
 

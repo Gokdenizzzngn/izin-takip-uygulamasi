@@ -3,7 +3,13 @@ from datetime import UTC, datetime, timedelta
 import bcrypt
 import jwt
 
-from app.config import get_settings
+from app.config import Settings, get_settings
+
+
+def _secret(settings: Settings) -> str:
+    if not settings.jwt_secret:  # checked at startup too (config.check_secrets)
+        raise RuntimeError("JWT_SECRET is not set")
+    return settings.jwt_secret
 
 
 def hash_password(password: str) -> str:
@@ -19,7 +25,7 @@ def create_access_token(user_id: int, expires_delta: timedelta | None = None) ->
     now = datetime.now(UTC)
     expire = now + (expires_delta or timedelta(minutes=settings.jwt_expire_minutes))
     payload = {"sub": str(user_id), "iat": now, "exp": expire}
-    return jwt.encode(payload, settings.jwt_secret, algorithm=settings.jwt_algorithm)
+    return jwt.encode(payload, _secret(settings), algorithm=settings.jwt_algorithm)
 
 
 def decode_access_token(token: str) -> int:
@@ -27,7 +33,7 @@ def decode_access_token(token: str) -> int:
     settings = get_settings()
     payload = jwt.decode(
         token,
-        settings.jwt_secret,
+        _secret(settings),
         algorithms=[settings.jwt_algorithm],
         options={"require": ["sub", "exp"]},
     )

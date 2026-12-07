@@ -224,7 +224,10 @@ def seed_requests(db: Session, today: date) -> int:
 
 def run() -> None:
     with SessionLocal() as db:
-        users = seed_users(db, get_settings().seed_password)
+        password = get_settings().seed_password
+        if not password:
+            raise RuntimeError("SEED_PASSWORD is not set (see .env.example).")
+        users = seed_users(db, password)
         holidays = seed_holidays(db)
         db.flush()
         requests = seed_requests(db, get_today())

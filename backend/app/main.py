@@ -5,6 +5,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
+from app.config import check_secrets, get_settings
 from app.db import get_db
 from app.domain.errors import DomainError
 from app.errors import domain_error_handler
@@ -26,6 +27,7 @@ async def _validation_error_handler(_: Request, exc: RequestValidationError) -> 
 
 
 def create_app() -> FastAPI:
+    check_secrets(get_settings())
     app = FastAPI(
         title="İzin Takip API",
         version="0.1.0",
