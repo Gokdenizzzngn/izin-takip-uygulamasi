@@ -104,4 +104,5 @@ dışıdır (SPEC §1). Token basitlik için `localStorage`'da tutulur; üretimd
 - [docs/SPEC.md](docs/SPEC.md): İş kuralları ve varsayımlar ([K] kullanıcı kararı, [V] ajan varsayımı)
 - [docs/PLAN.md](docs/PLAN.md): Aşamalı uygulama planı ve her aşamanın sonucu
 - [docs/IZLENEBILIRLIK.md](docs/IZLENEBILIRLIK.md): SPEC ↔ test eşlemesi
+- [docs/AGENT_LOGS.md](docs/AGENT_LOGS.md): Ajan oturum kayıtları (promptlar birebir, ajan tarafı özet)
 - [CLAUDE.md](CLAUDE.md): AI kodlama ajanı talimatları

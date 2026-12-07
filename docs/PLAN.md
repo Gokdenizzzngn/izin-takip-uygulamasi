@@ -133,10 +133,15 @@ build yeşil; üç rol tarayıcıda (Playwright, compose stack'i) uçtan uca den
 - **SPEC v1.3:** inceleme bulgularından çıkan 3 yeni [V] kural kaydedildi.
 - ☑ **DoD:** tüm test paketleri yeşil, README komutları temiz klonda kopyala-yapıştır çalıştı.
 
-## Aşama 9 — Teslim
-1. Oturum kayıtlarını Markdown'a dönüştürme (`docs/AGENT_LOGS.md`): kullanıcı promptları birebir,
-   ajan yanıtları özet; parola/token/e-posta gibi hassas bilgiler maskelenir
-2. Son kontrol: repo linki, CLAUDE.md, SPEC.md, PLAN.md, AGENT_LOGS.md
+## Aşama 9 — Teslim ☑
+1. ☑ **Commit geçmişindeki kişisel e-posta temizlendi** (Aşama 8 sonrası son gözden geçirmede bulundu; kullanıcı onayıyla):
+   tam yedek (`git bundle`) → `git filter-repo --mailmap` ile GitHub noreply adresi → dosya içeriği (tree hash) ve
+   commit mesajlarının yedekle aynı olduğu doğrulandı → `--force-with-lease` → GitHub API'den kontrol. Repo `user.email`
+   artık noreply. Eski→yeni hash eşlemesi AGENT_LOGS.md ekinde.
+2. ☑ Oturum kaydı → [docs/AGENT_LOGS.md](AGENT_LOGS.md): ham JSONL'den script ile; kullanıcı promptları ve soru
+   yanıtları birebir, ajan tarafı özet; kişisel e-posta / demo parolası / JWT / kullanıcı dizini maskelenir ve çıktı
+   bu değerler için ayrıca taranır (bulgu: 0).
+3. ☑ Son kontrol: repo linki, CLAUDE.md, SPEC.md, PLAN.md, IZLENEBILIRLIK.md, AGENT_LOGS.md.
 
 ## Riskler
 | Risk | Önlem |
