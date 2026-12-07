@@ -2,7 +2,10 @@ import { Route, Routes } from 'react-router-dom'
 import { RequireAuth } from './auth/RequireAuth'
 import { Layout } from './components/Layout'
 import { LoginPage } from './pages/LoginPage'
-import { DashboardPage, HrPage, ManagerPanelPage, MyRequestsPage } from './pages/placeholders'
+import { DashboardPage } from './pages/DashboardPage'
+import { HrPage } from './pages/HrPage'
+import { ManagerPanelPage } from './pages/ManagerPanelPage'
+import { MyRequestsPage } from './pages/MyRequestsPage'
 
 export default function App() {
   return (

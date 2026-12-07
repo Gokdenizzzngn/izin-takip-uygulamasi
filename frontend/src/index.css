@@ -101,3 +101,174 @@ button:disabled {
   opacity: 0.6;
   cursor: default;
 }
+
+h2 small {
+  font-weight: normal;
+}
+
+.stack {
+  display: grid;
+  gap: 16px;
+}
+
+.row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+.row.spread {
+  justify-content: space-between;
+  align-items: center;
+}
+
+.split {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  flex-wrap: wrap;
+}
+
+.grow {
+  flex: 1 1 480px;
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.form {
+  display: grid;
+  gap: 12px;
+  flex: 0 1 340px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+}
+
+.stat {
+  display: grid;
+  gap: 6px;
+}
+
+.stat strong {
+  font-size: 22px;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.stats dt {
+  color: #64748b;
+  font-size: 13px;
+}
+
+.stats dd {
+  margin: 4px 0 0;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 1px solid #cbd5e1;
+}
+
+.tabs button {
+  background: transparent;
+  color: #1e40af;
+  border: none;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+}
+
+.tabs button[aria-selected='true'] {
+  border-bottom-color: #1e40af;
+  font-weight: 600;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+th,
+td {
+  text-align: left;
+  vertical-align: top;
+  padding: 8px;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+tr.inactive td {
+  opacity: 0.55;
+}
+
+.history {
+  margin: 4px 0 0;
+  padding-left: 16px;
+  font-size: 12px;
+  color: #475569;
+}
+
+.decision {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge-pending_manager,
+.badge-pending_hr {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.badge-approved {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.badge-rejected {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.badge-cancelled {
+  background: #e2e8f0;
+  color: #475569;
+}
+
+.warning {
+  color: #92400e;
+}
+
+.success {
+  color: #166534;
+}
+
+button.secondary {
+  background: #fff;
+  color: #1e40af;
+}
+
+button.danger {
+  background: #b91c1c;
+  border-color: #b91c1c;
+}

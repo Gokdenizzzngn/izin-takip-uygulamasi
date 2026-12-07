@@ -1,15 +1,11 @@
 import { screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import { jsonResponse, makeUser, renderWithAuth } from './test/utils'
+import { baseHandlers, makeUser, mockApi, renderWithAuth } from './test/utils'
 
 describe('App routing and role guards', () => {
   beforeEach(() => {
-    // Layout renders SystemStatus, which calls /api/health.
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue(jsonResponse({ status: 'ok', database: 'ok' })),
-    )
+    mockApi(baseHandlers)
   })
   afterEach(() => {
     vi.unstubAllGlobals()

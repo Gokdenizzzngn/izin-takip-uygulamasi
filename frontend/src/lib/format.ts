@@ -1,0 +1,33 @@
+const dateFmt = new Intl.DateTimeFormat('tr-TR', {
+  day: '2-digit',
+  month: 'short',
+  year: 'numeric',
+})
+const moneyFmt = new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY' })
+
+/** "2026-12-14" -> "14 Ara 2026". Parsed as a local calendar date (no timezone shift). */
+export function formatDate(iso: string): string {
+  const [y, m, d] = iso.slice(0, 10).split('-').map(Number)
+  return dateFmt.format(new Date(y, m - 1, d))
+}
+
+export function formatRange(start: string, end: string): string {
+  return start === end ? formatDate(start) : `${formatDate(start)} – ${formatDate(end)}`
+}
+
+/** API sends decimals as strings ("2500.50"); format without float surprises for display. */
+export function formatMoney(amount: string | number): string {
+  return moneyFmt.format(Number(amount))
+}
+
+/** Today as YYYY-MM-DD in the browser's local time. */
+export function todayIso(): string {
+  const now = new Date()
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+}
+
+/** Accepts "2500", "2500,5" or "2500.50"; the API receives a dot-decimal string. */
+export function normalizeAmount(input: string): string {
+  return input.trim().replace(/\s/g, '').replace(',', '.')
+}
