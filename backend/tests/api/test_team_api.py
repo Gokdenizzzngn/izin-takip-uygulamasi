@@ -101,3 +101,21 @@ def test_monthly_approved_days_count_only_days_inside_the_month(client, org: Org
     app.dependency_overrides[get_today] = lambda: date(2027, 1, 5)  # restored by the fixture
     january = ok(get(client, org.manager, "/api/dashboard/summary"))
     assert january["approved_leave_days_this_month"] == 6
+
+
+def test_manager_sees_only_direct_reports_not_the_level_below(client, db, org: Org):
+    """SPEC §2 [V]: a manager's scope is direct reports only (no deeper levels)."""
+    from app.domain.enums import Role
+    from tests.factories import make_user
+
+    team_lead = make_user(db, role=Role.MANAGER, manager=org.manager, full_name="Takım Lideri")
+    deep = make_user(db, manager=team_lead, full_name="Alt Kademe")
+    req = ok(post_leave(client, deep, date(2026, 12, 14), date(2026, 12, 15)), 201)
+
+    team_ids = {m["user"]["id"] for m in ok(get(client, org.manager, "/api/team"))}
+    assert team_lead.id in team_ids and deep.id not in team_ids
+    assert get(client, org.manager, f"{LEAVE}/{req['id']}").status_code == 403
+    team_requests = ok(get(client, org.manager, LEAVE, scope="team"))
+    assert req["id"] not in {r["id"] for r in team_requests}
+    # ...while their own manager (the team lead) does see and decide it.
+    assert ok(get(client, team_lead, f"{LEAVE}/{req['id']}"))["actions"]["can_decide"] is True

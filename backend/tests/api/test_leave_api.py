@@ -343,3 +343,16 @@ def test_preview_rejects_absurd_ranges(client, org: Org):
 def test_endpoints_require_authentication(client):
     assert client.get(LEAVE).status_code == 401
     assert client.post(f"{LEAVE}/1/approve").status_code == 401
+
+
+def test_existing_request_keeps_its_day_count_when_holidays_change(client, org: Org):
+    """SPEC §5.2 [V]: working_days is fixed at creation; a later holiday does not rewrite it."""
+    created = ok(post_leave(client, org.employee, date(2026, 12, 14), date(2026, 12, 18)), 201)
+    assert created["working_days"] == 5
+    holiday = {"date": "2026-12-16", "name": "Sonradan eklenen"}
+    ok(client.post("/api/holidays", json=holiday, headers=auth_header(org.hr)), 201)
+
+    again = ok(get(client, org.employee, f"{LEAVE}/{created['id']}"))
+    assert again["working_days"] == 5
+    balance = ok(get(client, org.employee, "/api/me/balance"))
+    assert balance["pending"] == 5
