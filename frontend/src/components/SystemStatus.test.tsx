@@ -1,18 +1,18 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { HomePage } from './HomePage'
+import { SystemStatus } from './SystemStatus'
 
 function renderWithClient() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   return render(
     <QueryClientProvider client={client}>
-      <HomePage />
+      <SystemStatus />
     </QueryClientProvider>,
   )
 }
 
-describe('HomePage', () => {
+describe('SystemStatus', () => {
   afterEach(() => {
     vi.unstubAllGlobals()
   })
