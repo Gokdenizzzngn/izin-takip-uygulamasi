@@ -103,12 +103,35 @@ build yeşil; üç rol tarayıcıda (Playwright, compose stack'i) uçtan uca den
   yeşil kaldı, yani sunucu tarafı kontrolü yalnızca API seviyesindeki testler yakalıyor. Kod geri alındı, imaj yeniden kuruldu.
 - ☑ **DoD:** komut README ve CLAUDE.md'de; hata durumunda iz + ekran görüntüsü `e2e/test-results/`.
 
-## Aşama 8 — Doğrulama ve sertleştirme
-1. Temiz ortamdan tam kurulum testi (`down -v` → `up --build`)
-2. `/code-review` ile ajan kod incelemesi, bulguların düzeltilmesi
-3. SPEC ↔ kod uyum kontrolü (her [V]/[K] kural için test var mı?)
-4. README: kurulum, demo hesapları, mimari, testler, varsayımlar
-- **DoD:** tüm test paketleri yeşil, README'deki komutlar kopyala-yapıştır çalışıyor.
+## Aşama 8 — Doğrulama ve sertleştirme ☑
+**Sonuç:** backend 256 test, frontend 57, E2E 9, mutasyon 47/47 (domain 26 + API 21), hepsi temiz bir
+`git clone` üzerinden README komutlarıyla yeşil.
+1. ☑ **Temiz kurulum:** depo boş bir klasöre klonlandı (`.env` yok, izlenmeyen dosya yok) → `docker compose up --build`
+   → migration + seed + giriş çalıştı → README'deki test komutları sırayla kopyala-yapıştır çalıştırıldı.
+   (Not: imajlar Docker katman önbelleğiyle kuruldu; önbellek dosya içeriğine bağlı olduğundan aynı sonucu verir.)
+2. ☑ **`/code-review` (high, `backend/app` + `frontend/src`):** 10 bulgu, her biri kodda doğrulandı; 10'u da gerçekti.
+   Her düzeltme önce kırmızı testle yapıldı:
+   - Son aktif İK kendini pasifleştirip/düşürüp sistemi kilitleyebiliyordu → `409 last_active_hr`.
+   - Pasifken yöneticisi pasifleşen/düşürülen kullanıcı yeniden aktifleşince talepleri onaylayamayacak birine
+     gidiyordu → yeniden aktifleştirmede yönetici doğrulanır.
+   - Bakiye düzeltmesi kullanıcı kilidini almıyordu (eşzamanlı son onayla bakiye negatife düşebilirdi).
+   - "Bu ay onaylanan izin günü" ay sınırını aşan izinleri yanlış sayıyordu → saf domain fonksiyonu.
+   - `/holidays?year=0` 500 veriyordu → 422.
+   - Açılışta sunucu hatası (502) geçerli oturum token'ını siliyordu → yalnızca 401 siler.
+   - Zaman damgaları UTC gününe göre gösteriliyordu (**kendi format testim hatalı davranışı doğru sanıp
+     assert ediyordu**) → İstanbul günü.
+   - Kullanıcı tablosu atanamayan mevcut yöneticiyi "Yok" gösteriyordu; red notunda 1000 karakter sınırı yoktu.
+   - `config.py`'de JWT secret ve demo parolası varsayılan değer olarak kodda duruyordu (CLAUDE.md kuralı ihlali)
+     → kaldırıldı, secret yoksa/kısaysa uygulama açılmıyor. Kısmi katılım: Compose'daki geliştirme varsayılanı
+     tek adımda `docker compose up` şartı için bilinçli olarak kaldı (değerler zaten `.env.example`'da açık).
+     Bu sırada Alembic'in testlerde uygulama logger'larını susturduğu da bulunup düzeltildi.
+3. ☑ **SPEC ↔ test:** [docs/IZLENEBILIRLIK.md](IZLENEBILIRLIK.md): 44 kural satırı; tablodaki her test adı
+   üretim sırasında test dosyalarında aranıp doğrulandı. Testi olmayan 2 kural bulundu ve testleri eklendi
+   (§5.2 tatil değişikliği, §2 alt kademe); kod incelemesinden bağımsız 2 SPEC açığı arayüzde kapatıldı
+   (§7 Taleplerim durum filtresi, ekip tablosunda "Kalan"). Otomatik testi olmayanlar belgede açıkça yazılı.
+4. ☑ README: kurulum, demo hesapları, iş kuralları özeti, mimari, test komutları, kapsam dışı.
+- **SPEC v1.3:** inceleme bulgularından çıkan 3 yeni [V] kural kaydedildi.
+- ☑ **DoD:** tüm test paketleri yeşil, README komutları temiz klonda kopyala-yapıştır çalıştı.
 
 ## Aşama 9 — Teslim
 1. Oturum kayıtlarını Markdown'a dönüştürme (`docs/AGENT_LOGS.md`): kullanıcı promptları birebir,
