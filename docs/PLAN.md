@@ -83,10 +83,25 @@ build yeşil; üç rol tarayıcıda (Playwright, compose stack'i) uçtan uca den
   girişte oraya gidip "Erişim engellendi" görüyordu (React Router geçişi `startTransition` içinde, `logout` değil →
   arada "kullanıcı yok, eski sayfa" render'ı). Önce kırmızı test (`App.logout.test.tsx`), sonra düzeltme.
 
-## Aşama 7 — E2E testler
-1. `e2e/` pytest-playwright projesi, compose stack'ine karşı çalışır, testler kendi verisini API ile hazırlar
-2. Senaryolar: SPEC §10'daki 3 akış
-- **DoD:** temiz compose stack üzerinde E2E testleri yeşil; komut README ve CLAUDE.md'de.
+## Aşama 7 — E2E testler ☑
+**Sonuç:** 9 E2E testi (3 senaryo dosyası), temiz stack (`down -v` → `up --build`) üzerinde ve art arda ikinci
+çalıştırmada yeşil (~13 sn).
+1. ☑ `e2e/` pytest-playwright projesi (uv), compose stack'ine (nginx :3000, `/api` aynı origin) karşı çalışır.
+   Her test kendi yönetici + çalışanını İK API'siyle oluşturur (benzersiz e-posta, rastgele parola), sonra
+   pasifleştirir → demo verisinden ve önceki çalışmalardan bağımsız, tekrar çalıştırılabilir.
+2. ☑ SPEC §10 senaryoları:
+   - (1) çalışan formdan yıllık izin ister → bekleyen gün anında rezerve (kullanılabilir düşer, kullanılan
+     değişmez) → yönetici ön onay (kuyruğundan çıkar) → İK son onay → kullanılan/kalan/kullanılabilir tam olarak
+     iş günü kadar değişir. Beklenen değerler API'den okunur, iş günü ön izlemeyle çapraz kontrol edilir.
+   - (2) avans → yönetici gerekçesiz reddedemez → gerekçeyle reddeder → çalışan "Reddedildi" ve gerekçeyi görür.
+   - (3) anonim → login'e; çalışan `/yonetim` ve `/ik`'ye, yönetici `/ik`'ye URL ile giremez; **ayrıca** çalışan
+     token'ıyla aynı API çağrıları doğrudan yapılınca 403 (menü gizlemek güvenlik değildir).
+- ☑ **E2E'nin bulduğu hata:** "2.500,50" (Türkçe yazım) avans formunda `2.500.50` olarak gönderiliyor, API
+  genel bir doğrulama hatası dönüyordu. Önce birim testine Türkçe biçimler eklendi (3 kırmızı), sonra düzeltildi.
+- ☑ **Testlerin dişi var mı:** backend'de `require_roles` geçici olarak etkisizleştirildi → 4 API-403 testinden
+  3'ü kırmızı (4.'sü `scope=all`, kontrolü servis katmanında olduğu için doğru şekilde yeşil kaldı); UI testleri
+  yeşil kaldı, yani sunucu tarafı kontrolü yalnızca API seviyesindeki testler yakalıyor. Kod geri alındı, imaj yeniden kuruldu.
+- ☑ **DoD:** komut README ve CLAUDE.md'de; hata durumunda iz + ekran görüntüsü `e2e/test-results/`.
 
 ## Aşama 8 — Doğrulama ve sertleştirme
 1. Temiz ortamdan tam kurulum testi (`down -v` → `up --build`)

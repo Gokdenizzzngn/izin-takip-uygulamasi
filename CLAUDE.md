@@ -47,7 +47,12 @@ docker-compose.yml
 - **Frontend doğrulaması = `npm test && npm run lint && npm run build`.** Vitest tip kontrolü yapmaz;
   tip hataları sadece `build` içindeki `tsc -b` ile yakalanır.
 - Frontend dev sunucusu: `cd frontend && npm run dev` (`/api` → `localhost:8000` proxy)
-- E2E testleri: `docker compose up -d` sonrası `cd e2e && uv run pytest`
+- E2E testleri: `docker compose up -d --build --wait` sonrası `cd e2e && uv run pytest`
+  (ilk sefer: `uv run playwright install chromium`; lint: `uv run ruff format . && uv run ruff check .`).
+  Testler her çalıştırmada kendi yönetici+çalışanını İK API'siyle oluşturur (benzersiz e-posta), sonunda
+  pasifleştirir; demo verisine dayanmaz ama stack DB'sine yazar → temiz demo için `down -v`.
+  Hata durumunda iz/ekran görüntüsü `e2e/test-results/` altında (`uv run playwright show-trace <zip>`).
+  **Frontend/backend değişikliğinden sonra imajı yeniden kur** (`--build`), yoksa E2E eski kodu test eder.
 
 ## Kodlama kuralları
 - **Dil:** Kod, değişken, fonksiyon, commit mesajı İngilizce. Kullanıcıya görünen arayüz metinleri Türkçe.
