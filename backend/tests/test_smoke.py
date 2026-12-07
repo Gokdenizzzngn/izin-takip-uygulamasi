@@ -7,7 +7,8 @@ from sqlalchemy.orm import Session
 
 from app.models import LeaveRequest, LeaveType, PublicHoliday, RequestStatus, Role, User
 from app.security import verify_password
-from app.seed import DEMO_USERS, PUBLIC_HOLIDAYS, seed_holidays, seed_users
+from app.seed import DEMO_USERS, PUBLIC_HOLIDAYS, seed_holidays, seed_requests, seed_users
+from app.services.balances import balances_for
 
 
 def test_health_reports_database_ok(client):
@@ -29,6 +30,30 @@ def test_seed_is_idempotent_and_links_managers(db: Session):
     assert (
         db.scalar(select(PublicHoliday).where(PublicHoliday.date == date(2027, 3, 9))) is not None
     )
+
+
+@pytest.mark.parametrize("day", range(7))
+def test_sample_requests_are_valid_whatever_weekday_the_seed_runs(db: Session, day):
+    # Mon 7 Dec 2026 + day: also Saturday/Sunday, where a naive "today..+1" range has 0 workdays.
+    today = date(2026, 12, 7 + day)
+    seed_users(db, "pw-123")
+    seed_holidays(db)
+    db.flush()
+
+    created = seed_requests(db, today)
+    db.flush()  # would raise on the working_days >= 1 CHECK constraint
+
+    assert created == 8
+    assert seed_requests(db, today) == 0
+    statuses = set(db.scalars(select(LeaveRequest.status)))
+    assert statuses == {
+        RequestStatus.PENDING_MANAGER,
+        RequestStatus.PENDING_HR,
+        RequestStatus.APPROVED,
+        RequestStatus.REJECTED,
+    }
+    users = list(db.scalars(select(User)))
+    assert all(b.remaining >= 0 for b in balances_for(db, users, today).values())
 
 
 def _user(db: Session, **overrides) -> User:

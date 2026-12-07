@@ -1,17 +1,29 @@
 """Idempotent demo data seed. Run with: python -m app.seed
 
-Seeds demo users (every role, varied seniority) and Turkish public holidays for 2026-2027.
-Sample requests are added in a later phase, once working-day calculation exists.
+Seeds demo users (every role, varied seniority), Turkish public holidays for 2026-2027 and,
+on an empty database, sample requests in every state. Request dates are relative to "today" so
+the demo always shows pending, approved, rejected and on-leave-today items.
 """
 
-from datetime import date
+from datetime import UTC, date, datetime, timedelta
+from decimal import Decimal
 
-from sqlalchemy import select
+from sqlalchemy import exists, select
 from sqlalchemy.orm import Session
 
+from app.clock import get_today
 from app.config import get_settings
 from app.db import SessionLocal
-from app.models import PublicHoliday, Role, User
+from app.domain.working_days import count_working_days
+from app.models import (
+    AdvanceRequest,
+    LeaveRequest,
+    LeaveType,
+    PublicHoliday,
+    RequestStatus,
+    Role,
+    User,
+)
 from app.security import hash_password
 
 # Religious holiday dates: Diyanet calendar as reported in the press (verified 2026-12-07).
@@ -115,12 +127,109 @@ def seed_users(db: Session, password: str) -> int:
     return created
 
 
+def _decided(manager: User | None, hr: User | None, status: RequestStatus, note: str | None):
+    now = datetime.now(UTC)
+    fields: dict = {"status": status}
+    if manager is not None:
+        fields |= {"manager_decided_by_id": manager.id, "manager_decided_at": now}
+    if hr is not None:
+        fields |= {"hr_decided_by_id": hr.id, "hr_decided_at": now}
+    if status == RequestStatus.REJECTED:
+        fields["manager_note" if hr is None else "hr_note"] = note
+    return fields
+
+
+def seed_requests(db: Session, today: date) -> int:
+    """Sample requests, only on a database without any request (keeps the seed idempotent)."""
+    if db.scalar(select(exists().where(LeaveRequest.id.isnot(None)))) or db.scalar(
+        select(exists().where(AdvanceRequest.id.isnot(None)))
+    ):
+        return 0
+    u = {user.email.split("@")[0]: user for user in db.scalars(select(User))}
+    holidays = set(db.scalars(select(PublicHoliday.date)))
+    next_monday = today + timedelta(days=7 - today.weekday())
+
+    def leave(user, leave_type, start, end, reason=None, **decision) -> LeaveRequest:
+        return LeaveRequest(
+            user_id=user.id,
+            leave_type=leave_type,
+            start_date=start,
+            end_date=end,
+            working_days=count_working_days(start, end, holidays),
+            reason=reason,
+            **decision,
+        )
+
+    pending_mgr = {"status": RequestStatus.PENDING_MANAGER}
+    pending_hr = _decided(u["yonetici1"], None, RequestStatus.PENDING_HR, None)
+    approved = _decided(u["yonetici1"], u["ik"], RequestStatus.APPROVED, None)
+    rows = [
+        # Ali: waits for his manager.
+        leave(
+            u["calisan1"],
+            LeaveType.ANNUAL,
+            next_monday,
+            next_monday + timedelta(days=2),
+            **pending_mgr,
+        ),
+        # Elif: on leave from today (shows on the dashboard), one taken last month, one at HR.
+        leave(u["calisan2"], LeaveType.ANNUAL, today, today + timedelta(days=4), **approved),
+        leave(
+            u["calisan2"],
+            LeaveType.ANNUAL,
+            today - timedelta(days=30),
+            today - timedelta(days=26),
+            **approved,
+        ),
+        leave(
+            u["calisan2"],
+            LeaveType.ANNUAL,
+            next_monday + timedelta(days=7),
+            next_monday + timedelta(days=11),
+            **pending_hr,
+        ),
+        # Can: excuse leave rejected by his manager with a reason.
+        leave(
+            u["calisan3"],
+            LeaveType.EXCUSE,
+            next_monday + timedelta(days=14),
+            next_monday + timedelta(days=14),
+            reason="Taşınma",
+            **_decided(u["yonetici2"], None, RequestStatus.REJECTED, "Proje teslim haftası"),
+        ),
+        # Zeynep (manager without a manager): goes straight to HR.
+        leave(
+            u["yonetici2"],
+            LeaveType.ANNUAL,
+            next_monday + timedelta(days=21),
+            next_monday + timedelta(days=22),
+            **{"status": RequestStatus.PENDING_HR},
+        ),
+        AdvanceRequest(
+            user_id=u["calisan3"].id,
+            amount=Decimal("5000.00"),
+            reason="Kira depozitosu",
+            **pending_mgr,
+        ),
+        AdvanceRequest(
+            user_id=u["calisan4"].id,
+            amount=Decimal("3000.00"),
+            reason="Eğitim",
+            **_decided(u["yonetici2"], u["ik"], RequestStatus.APPROVED, None),
+        ),
+    ]
+    db.add_all(rows)
+    return len(rows)
+
+
 def run() -> None:
     with SessionLocal() as db:
         users = seed_users(db, get_settings().seed_password)
         holidays = seed_holidays(db)
+        db.flush()
+        requests = seed_requests(db, get_today())
         db.commit()
-    print(f"Seed complete: {users} users, {holidays} holidays created.")
+    print(f"Seed complete: {users} users, {holidays} holidays, {requests} requests created.")
 
 
 if __name__ == "__main__":
