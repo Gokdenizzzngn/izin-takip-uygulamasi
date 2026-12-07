@@ -210,7 +210,10 @@ Tüm uçlar `/api` altında, JSON, `Authorization: Bearer <JWT>` (login hariç).
   tatilleri, birkaç örnek talep. Demo parolası `.env` üzerinden gelir, README'de belirtilir.
 - Onay işlemi transaction içinde ve talep satırı kilitlenerek (`SELECT … FOR UPDATE`) yapılır;
   aynı talebe eşzamanlı iki karar verilemez.
-- JWT süresi: 8 saat [V]. Parolalar bcrypt ile hash'lenir.
+- JWT süresi: 8 saat [V]. Parolalar bcrypt ile hash'lenir. Token istemcide `localStorage`'da tutulur [V]
+  (basitlik için; üretimde httpOnly cookie tercih edilir). Oturum açıkken pasifleştirilen kullanıcının
+  token'ı bir sonraki istekte reddedilir (401).
+- Bilinmeyen e-posta ve yanlış parola aynı `401 invalid_credentials` yanıtını alır (hesap varlığı sızdırılmaz).
 
 ## 10. Test stratejisi
 - **Birim (saf fonksiyon):** iş günü sayımı (hafta sonu, tatil, ay/yıl geçişi), kıdem hak edişi

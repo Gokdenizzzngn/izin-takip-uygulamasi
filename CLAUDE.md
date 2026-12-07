@@ -42,6 +42,8 @@ docker-compose.yml
 - Migration üretme: modeli değiştir → `cd backend && uv run alembic revision --autogenerate -m "..."`
   → üretilen dosyayı **oku ve doğrula** → `uv run alembic upgrade head`
 - Frontend testleri: `cd frontend && npm test` · lint: `npm run lint` · format: `npm run format`
+- **Frontend doğrulaması = `npm test && npm run lint && npm run build`.** Vitest tip kontrolü yapmaz;
+  tip hataları sadece `build` içindeki `tsc -b` ile yakalanır.
 - Frontend dev sunucusu: `cd frontend && npm run dev` (`/api` → `localhost:8000` proxy)
 - E2E testleri: `docker compose up -d` sonrası `cd e2e && uv run pytest`
 

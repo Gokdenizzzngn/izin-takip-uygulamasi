@@ -24,12 +24,14 @@
   DB'de seed kullanıcıları var; `uv run pytest` (smoke test) ve `ruff` yeşil.
 - **Commitler:** backend iskeleti · modeller+migration · seed · frontend iskeleti · docker compose
 
-## Aşama 3 — Kimlik doğrulama ve yetki
-1. bcrypt parola hash'i, JWT üretme/çözme, `POST /auth/login`, `GET /auth/me`
-2. `get_current_user`, `require_role(...)` bağımlılıkları; pasif kullanıcı girişi engeli
-3. Frontend: login sayfası, token saklama, korumalı route'lar, role göre menü
-- **Testler:** doğru/yanlış parola, pasif kullanıcı, token'sız 401, yanlış rol 403.
-- **DoD:** pytest yeşil; tarayıcıda her rolle giriş yapılabiliyor.
+## Aşama 3 — Kimlik doğrulama ve yetki ☑
+1. ☑ bcrypt parola hash'i, JWT üretme/çözme, `POST /auth/login`, `GET /auth/me`
+2. ☑ `get_current_user`, `require_roles(...)` bağımlılıkları; pasif kullanıcı girişi engeli; tek tip hata gövdesi
+3. ☑ Frontend: login sayfası, token saklama (localStorage), korumalı route'lar, role göre menü, 401'de otomatik çıkış
+- **Testler:** ☑ backend 20 (yanlış parola, pasif kullanıcı, süresi dolmuş/sahte token, sonradan pasifleştirme,
+  rol matrisi) · ☑ frontend 17 (rol menüleri, URL ile yetkisiz sayfa, login hata/yönlendirme, 401 → çıkış)
+- **DoD:** ☑ pytest + vitest + lint + build yeşil; compose stack'inde 3 rolle nginx üzerinden giriş doğrulandı (curl).
+  Gerçek tarayıcı doğrulaması Aşama 7 (Playwright) ile yapılacak.
 
 ## Aşama 4 — Domain mantığı (saf fonksiyonlar, TDD)
 1. `domain/working_days.py` — iş günü sayımı
