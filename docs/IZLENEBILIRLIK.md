@@ -96,7 +96,7 @@ hepsi testlerce yakalanıyor.
 | §8 Butonlar yalnızca API'nin `actions` alanına göre; iptal onayı | `components/RequestList.test.tsx` |
 | §7 Taleplerim durum filtresi | `pages/MyRequestsPage.test.tsx` |
 | §7 Yönetici paneli: bekleyenler, özet, izindekiler, ekip bakiyesi (kalan/kullanılabilir) | `pages/ManagerPanelPage.test.tsx` |
-| §3 İK kullanıcı yönetimi: atanabilir yöneticiler, döngü hatası, mevcut geçersiz yöneticinin gösterimi | `components/hr/UsersAdmin.test.tsx` |
+| §3, §7 İK kullanıcı yönetimi: atanabilir yöneticiler, döngü hatası, mevcut geçersiz yöneticinin gösterimi, işe giriş tarihi düzeltme | `components/hr/UsersAdmin.test.tsx` |
 | §5.4 Zaman damgaları İstanbul gününe göre; Türkçe tutar yazımı ("2.500,50") | `lib/format.test.ts` |
 | Oturum: 401'de token silinir, sunucu hatasında (502/500) korunur | `auth/AuthProvider.test.tsx` |
 | §10 E2E (1) yıllık izin → yönetici → İK → bakiye tam olarak düşer | E2E `test_leave_flow.py` |

@@ -15,7 +15,7 @@
 ## Aşama 2 — Altyapı iskeleti ☑
 1. ☑ `backend/`: uv projesi, FastAPI app factory, ayarlar (`pydantic-settings`), `/api/health` (DB kontrollü)
 2. ☑ SQLAlchemy modelleri + ilk Alembic migration (SPEC §3'teki tüm tablolar, enum CHECK constraint'leri)
-3. ◐ Seed script'i (idempotent): kullanıcılar ☑, 2026–2027 tatilleri ☑, **örnek talepler → Aşama 5'e ertelendi**
+3. ☑ Seed script'i (idempotent): kullanıcılar, 2026–2027 tatilleri; örnek talepler Aşama 5'te eklendi
    (iş günü hesabı Aşama 4'te yazılacak; seed'de elle gün sayısı yazıp domain mantığını kopyalamamak için)
 4. ☑ `frontend/`: Vite + React 19 + TS, router, React Query, API istemcisi, health gösteren ana sayfa
 5. ☑ Dockerfile'lar + `docker-compose.yml` (`name: izin-takip`; db healthcheck → backend migrate+seed → nginx)
