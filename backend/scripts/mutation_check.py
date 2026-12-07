@@ -1,4 +1,4 @@
-"""Mutation check for the domain layer: run with `uv run python scripts/mutation_check.py`.
+"""Mutation check: `uv run python scripts/mutation_check.py [domain] [api]` (api needs the DB).
 A surviving mutant means the tests did not notice the bug."""
 
 import subprocess
@@ -103,25 +103,146 @@ MUTANTS = [
         "3 decimals accepted",
     ),
     ("app/domain/requests.py", "if has_pending:", "if False:", "multiple pending advances"),
+    (
+        "app/domain/requests.py",
+        "(end_date - start_date).days + 1 > MAX_LEAVE_RANGE_DAYS",
+        "(end_date - start_date).days > MAX_LEAVE_RANGE_DAYS",
+        "range limit off by one",
+    ),
 ]
 
-survivors = []
-for path, old, new, label in MUTANTS:
-    p = Path(path)
-    # Bytes, not text: text mode on Windows would rewrite LF as CRLF on restore.
-    original = p.read_bytes()
-    assert original.count(old.encode()) == 1, f"pattern not unique/found in {path}: {old}"
-    p.write_bytes(original.replace(old.encode(), new.encode()))
-    try:
-        r = subprocess.run(
-            [sys.executable, "-m", "pytest", "tests/domain", "-q", "-x", "-p", "no:cacheprovider"],
-            capture_output=True,
-            text=True,
-        )
-    finally:
-        p.write_bytes(original)
-    killed = r.returncode != 0
-    print(f"{'KILLED  ' if killed else 'SURVIVED'}  {label}")
-    if not killed:
-        survivors.append(label)
-print(f"\n{len(MUTANTS) - len(survivors)}/{len(MUTANTS)} mutants killed")
+# Service / API layer mutants, checked against the API integration tests (need the test DB).
+SERVICE_MUTANTS = [
+    (
+        "app/services/requests.py",
+        " or req.user.manager_id == user.id:",
+        ":",
+        "manager cannot view report's request",
+    ),
+    (
+        "app/services/requests.py",
+        "    if user.id == req.user_id or user.role == Role.HR",
+        "    if True or user.id == req.user_id or user.role == Role.HR",
+        "anyone can view any request",
+    ),
+    (
+        "app/services/requests.py",
+        "ensure_balance_for_approval(working_days=req.working_days, remaining=balance.remaining)",
+        "None",
+        "no balance recheck at final approval",
+    ),
+    (
+        "app/services/requests.py",
+        "LeaveRequest.end_date >= start_date,",
+        "LeaveRequest.end_date > start_date,",
+        "overlap misses shared boundary day",
+    ),
+    (
+        "app/services/requests.py",
+        "available_days=balance.available,",
+        "available_days=balance.remaining,",
+        "pending days not reserved",
+    ),
+    (
+        "app/services/requests.py",
+        "        cond = User.manager_id == user.id",
+        "        cond = true()",
+        "team scope leaks other teams",
+    ),
+    (
+        "app/services/requests.py",
+        "cond = and_(or_(manager_step, hr_step), model.user_id != user.id)",
+        "cond = or_(manager_step, hr_step)",
+        "own request listed as actionable",
+    ),
+    (
+        "app/services/balances.py",
+        "target = used if status == RequestStatus.APPROVED else pending",
+        "target = pending if status == RequestStatus.APPROVED else used",
+        "used and pending swapped",
+    ),
+    (
+        "app/services/balances.py",
+        "LeaveRequest.leave_type == LeaveType.ANNUAL,",
+        "LeaveRequest.leave_type.isnot(None),",
+        "non-annual leave counted in balance",
+    ),
+    (
+        "app/services/users.py",
+        "            _move_manager_step_to_hr(db, user.id)",
+        "            pass",
+        "requests stuck after manager removal",
+    ),
+    (
+        "app/services/users.py",
+        "        if current.id == user_id:",
+        "        if False:",
+        "manager cycle allowed",
+    ),
+    (
+        "app/services/users.py",
+        "    if deactivating or demoting:",
+        "    if deactivating:",
+        "manager with team can be demoted",
+    ),
+    (
+        "app/services/users.py",
+        "    if manager.role not in (Role.MANAGER, Role.HR):",
+        "    if False:",
+        "employee can be a manager",
+    ),
+    (
+        "app/routers/team.py",
+        "    if user.role != Role.HR:",
+        "    if True:",
+        "HR team limited to direct reports",
+    ),
+    (
+        "app/routers/admin.py",
+        " or user.manager_id == viewer.id",
+        "",
+        "manager cannot see report's balance",
+    ),
+    (
+        "app/routers/team.py",
+        "            LeaveRequest.start_date <= end,",
+        "            LeaveRequest.start_date < end,",
+        "on-leave-today misses leave starting today",
+    ),
+]
+
+
+def run(mutants, test_path):
+    survivors = []
+    for path, old, new, label in mutants:
+        p = Path(path)
+        # Bytes, not text: text mode on Windows would rewrite LF as CRLF on restore.
+        original = p.read_bytes()
+        assert original.count(old.encode()) == 1, f"pattern not unique/found in {path}: {old}"
+        p.write_bytes(original.replace(old.encode(), new.encode()))
+        try:
+            r = subprocess.run(
+                [sys.executable, "-m", "pytest", test_path, "-q", "-x", "-p", "no:cacheprovider"],
+                capture_output=True,
+                text=True,
+            )
+        finally:
+            p.write_bytes(original)
+        killed = r.returncode != 0
+        print(f"{'KILLED  ' if killed else 'SURVIVED'}  {label}")
+        if not killed:
+            survivors.append(label)
+    print(
+        f"{len(mutants) - len(survivors)}/{len(mutants)} mutants killed ({test_path})", end="\n\n"
+    )
+    return survivors
+
+
+if __name__ == "__main__":
+    groups = sys.argv[1:] or ["domain", "api"]
+    survived = []
+    if "domain" in groups:
+        survived += run(MUTANTS, "tests/domain")
+    if "api" in groups:
+        survived += run(SERVICE_MUTANTS, "tests/api")
+    sys.exit(1 if survived else 0)
