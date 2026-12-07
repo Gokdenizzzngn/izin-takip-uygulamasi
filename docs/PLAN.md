@@ -1,0 +1,82 @@
+# PLAN — Uygulama Planı
+
+> İş kuralları: [SPEC.md](SPEC.md). Her aşama bitiminde **DoD (Definition of Done)** maddeleri
+> çalıştırılıp doğrulanmadan sonraki aşamaya geçilmez. Durum: ☐ yapılacak · ◐ devam · ☑ tamam
+
+## Aşama 0 — Hazırlık ☑
+- ☑ git init, public GitHub repo, `.gitignore` / `.gitattributes` / `.editorconfig`
+- ☑ `CLAUDE.md` (yığın, kurallar, doğrulama zorunlulukları)
+
+## Aşama 1 — Spesifikasyon ve plan ☑
+- ☑ `docs/SPEC.md` (roller, veri modeli, durum akışı, hak ediş, API, test stratejisi)
+- ☑ `docs/PLAN.md` (bu dosya)
+- **DoD:** Kullanıcı SPEC'teki [V] varsayımlarını gözden geçirdi.
+
+## Aşama 2 — Altyapı iskeleti
+1. `backend/`: uv projesi, FastAPI app factory, ayarlar (`pydantic-settings`), `/api/health`
+2. SQLAlchemy modelleri + ilk Alembic migration (SPEC §3'teki tüm tablolar)
+3. Seed script'i (idempotent): kullanıcılar, 2026–2027 tatilleri, örnek talepler
+4. `frontend/`: Vite + React + TS, router, API istemcisi, boş sayfa iskeleti
+5. Dockerfile'lar + `docker-compose.yml` (`name: izin-takip`; db healthcheck → backend migrate+seed → frontend)
+6. pytest altyapısı: test DB'si, transaction rollback fixture'ı, `TestClient`
+- **DoD:** `docker compose down -v && docker compose up --build` → frontend açılıyor, `/api/health` 200,
+  DB'de seed kullanıcıları var; `uv run pytest` (smoke test) ve `ruff` yeşil.
+- **Commitler:** backend iskeleti · modeller+migration · seed · frontend iskeleti · docker compose
+
+## Aşama 3 — Kimlik doğrulama ve yetki
+1. bcrypt parola hash'i, JWT üretme/çözme, `POST /auth/login`, `GET /auth/me`
+2. `get_current_user`, `require_role(...)` bağımlılıkları; pasif kullanıcı girişi engeli
+3. Frontend: login sayfası, token saklama, korumalı route'lar, role göre menü
+- **Testler:** doğru/yanlış parola, pasif kullanıcı, token'sız 401, yanlış rol 403.
+- **DoD:** pytest yeşil; tarayıcıda her rolle giriş yapılabiliyor.
+
+## Aşama 4 — Domain mantığı (saf fonksiyonlar, TDD)
+1. `domain/working_days.py` — iş günü sayımı
+2. `domain/entitlement.py` — kıdeme göre kümülatif hak ediş
+3. `domain/balance.py` — earned/used/pending/remaining/available
+- **Testler önce yazılır:** SPEC §10'daki sınır değerlerin tamamı.
+- **DoD:** domain testleri yeşil, domain modülü DB/FastAPI import etmiyor.
+
+## Aşama 5 — Talep iş akışı API'si
+1. İzin: preview, create (SPEC §5.5 doğrulamaları), list (scope), detail, approve/reject/cancel
+2. Onaylayıcı çözümü (manager_id, yoksa İK; kendi talebi yasak), `SELECT … FOR UPDATE`
+3. Avans: create (limit, tek pending), list, approve/reject/cancel
+4. `/me/balance`, `/team`, `/dashboard/summary`
+5. İK: `/users` CRUD (döngü kontrolü), `/holidays`, `/balance-adjustments`
+- **Testler:** rol × endpoint yetki matrisi, tüm 409/422 senaryoları, onay sonrası bakiye düşümü,
+  red gerekçesi zorunluluğu, başka ekibin talebine 403.
+- **DoD:** pytest yeşil; coverage raporu domain + servis katmanında ≥ %85.
+- **Commitler:** endpoint grubu başına bir commit.
+
+## Aşama 6 — Arayüz
+1. Pano (bakiye kartı + son talepler), izin formu (iş günü ön izleme), avans formu, taleplerim
+2. Yönetici paneli: bekleyen talepler (onay / gerekçeli red modalı), ekip tablosu, izindekiler, özet kartlar
+3. İK: tüm talepler, kullanıcı yönetimi, tatiller, bakiye düzeltme
+4. Hata mesajlarının Türkçe ve anlaşılır gösterimi (API `code` → mesaj eşlemesi)
+- **Testler:** vitest ile form doğrulama ve hata eşleme.
+- **DoD:** Her rolün ana akışı tarayıcıda elle denendi; `npm test` ve `npm run lint` yeşil.
+
+## Aşama 7 — E2E testler
+1. `e2e/` pytest-playwright projesi, compose stack'ine karşı çalışır, testler kendi verisini API ile hazırlar
+2. Senaryolar: SPEC §10'daki 3 akış
+- **DoD:** temiz compose stack üzerinde E2E testleri yeşil; komut README ve CLAUDE.md'de.
+
+## Aşama 8 — Doğrulama ve sertleştirme
+1. Temiz ortamdan tam kurulum testi (`down -v` → `up --build`)
+2. `/code-review` ile ajan kod incelemesi, bulguların düzeltilmesi
+3. SPEC ↔ kod uyum kontrolü (her [V]/[K] kural için test var mı?)
+4. README: kurulum, demo hesapları, mimari, testler, varsayımlar
+- **DoD:** tüm test paketleri yeşil, README'deki komutlar kopyala-yapıştır çalışıyor.
+
+## Aşama 9 — Teslim
+1. Oturum kayıtlarını Markdown'a dönüştürme (`docs/AGENT_LOGS.md`): kullanıcı promptları birebir,
+   ajan yanıtları özet; parola/token/e-posta gibi hassas bilgiler maskelenir
+2. Son kontrol: repo linki, CLAUDE.md, SPEC.md, PLAN.md, AGENT_LOGS.md
+
+## Riskler
+| Risk | Önlem |
+|---|---|
+| Docker makinede kurulu değil | Aşama 2'den önce Docker Desktop kurulmalı |
+| Dini bayram tarihleri yanlış seed edilebilir | Seed kaynağı belirtilir; İK ekrandan düzeltebilir |
+| Windows CRLF → container'da script hatası | `.gitattributes` `eol=lf` |
+| Testlerin sahte güven vermesi | CLAUDE.md kuralı: davranış assert'i; Aşama 8'de test incelemesi |
