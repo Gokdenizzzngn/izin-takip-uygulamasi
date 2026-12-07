@@ -12,6 +12,14 @@
 docker compose up --build
 ```
 
+| Servis | Adres |
+|---|---|
+| Arayüz | http://localhost:3000 |
+| API dokümantasyonu (Swagger) | http://localhost:8000/api/docs |
+| PostgreSQL | `localhost:5433` |
+
+Açılışta veritabanı migration'ları ve demo verisi otomatik yüklenir.
+
 > Proje geliştirme aşamasındadır. Ayrıntılı kurulum, demo hesapları ve mimari bilgisi ilerleyen aşamalarda eklenecektir.
 
 ## Dokümanlar

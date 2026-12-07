@@ -16,10 +16,10 @@ yönetici paneli ekip taleplerini gösterir. Tüm sistem `docker compose up` ile
 | Paket yönetimi (Python) | `uv` (`pyproject.toml` + `uv.lock`) |
 | Veritabanı | PostgreSQL 16 |
 | Kimlik doğrulama | JWT (Bearer), bcrypt ile parola hash'i |
-| Frontend | React 18 + Vite + TypeScript, React Router, TanStack Query |
-| Birim testleri | Backend: `pytest` · Frontend: `vitest` |
+| Frontend | React 19 + Vite + TypeScript, React Router, TanStack Query; Docker'da nginx ile servis edilir |
+| Birim testleri | Backend: `pytest` (gerçek PostgreSQL test DB'si) · Frontend: `vitest` + Testing Library |
 | E2E testleri | Playwright (Python, `pytest-playwright`), çalışan compose stack'ine karşı |
-| Lint/format | Backend: `ruff` · Frontend: `eslint` + `prettier` |
+| Lint/format | Backend: `ruff` · Frontend: `oxlint` + `prettier` |
 
 ## Klasör yapısı
 ```
@@ -33,11 +33,16 @@ docker-compose.yml
 ## Komutlar
 > Bu bölüm iskelet kuruldukça güncellenir. Komut değiştirirsen burayı da güncelle.
 
-- Tüm sistem: `docker compose up --build`
+- Tüm sistem: `docker compose up --build` → arayüz http://localhost:3000, API http://localhost:8000/api/docs
 - Temiz başlangıç: `docker compose down -v && docker compose up --build`
-- Backend birim/entegrasyon testleri: `cd backend && uv run pytest`
-- Backend lint: `cd backend && uv run ruff check . && uv run ruff format --check .`
-- Frontend testleri: `cd frontend && npm test`
+- Backend container'ı açılışta `alembic upgrade head` + idempotent seed çalıştırır (`backend/entrypoint.sh`).
+- Backend testleri: `docker compose up -d db` sonrası `cd backend && uv run pytest`
+  (host'ta 5433 portundaki DB'de `izin_takip_test` veritabanını her oturumda sıfırdan kurar)
+- Backend lint: `cd backend && uv run ruff format . && uv run ruff check .`
+- Migration üretme: modeli değiştir → `cd backend && uv run alembic revision --autogenerate -m "..."`
+  → üretilen dosyayı **oku ve doğrula** → `uv run alembic upgrade head`
+- Frontend testleri: `cd frontend && npm test` · lint: `npm run lint` · format: `npm run format`
+- Frontend dev sunucusu: `cd frontend && npm run dev` (`/api` → `localhost:8000` proxy)
 - E2E testleri: `docker compose up -d` sonrası `cd e2e && uv run pytest`
 
 ## Kodlama kuralları
@@ -65,3 +70,7 @@ docker-compose.yml
 - Geliştirme makinesi Windows 11; shell script'ler LF satır sonuyla kalmalı (`.gitattributes` ayarlı).
 - Klasör adı Türkçe karakter içerdiği için compose proje adı `docker-compose.yml` içinde
   `name: izin-takip` ile sabitlenir.
+- Compose DB'si host'ta **5433** portunda (makinede yerel PostgreSQL kurulu, 5432 ile çakışmasın).
+- Docker Desktop kullanıcı dizinine kurulu; yeni açılmış shell'de `docker` PATH'te olmayabilir:
+  `C:\Users\<kullanıcı>\AppData\Local\Programs\DockerDesktop\resources\bin`.
+- SQLAlchemy `Enum(native_enum=False)` için `create_constraint=True` şart; yoksa DB'de CHECK oluşmaz.

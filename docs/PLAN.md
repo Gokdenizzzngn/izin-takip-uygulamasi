@@ -12,13 +12,14 @@
 - ☑ `docs/PLAN.md` (bu dosya)
 - ☑ **DoD:** Kullanıcı SPEC'teki [V] varsayımlarını gözden geçirdi → SPEC v1.1 (iki adımlı onay, onaylı izin iptali).
 
-## Aşama 2 — Altyapı iskeleti
-1. `backend/`: uv projesi, FastAPI app factory, ayarlar (`pydantic-settings`), `/api/health`
-2. SQLAlchemy modelleri + ilk Alembic migration (SPEC §3'teki tüm tablolar)
-3. Seed script'i (idempotent): kullanıcılar, 2026–2027 tatilleri, örnek talepler
-4. `frontend/`: Vite + React + TS, router, API istemcisi, boş sayfa iskeleti
-5. Dockerfile'lar + `docker-compose.yml` (`name: izin-takip`; db healthcheck → backend migrate+seed → frontend)
-6. pytest altyapısı: test DB'si, transaction rollback fixture'ı, `TestClient`
+## Aşama 2 — Altyapı iskeleti ☑
+1. ☑ `backend/`: uv projesi, FastAPI app factory, ayarlar (`pydantic-settings`), `/api/health` (DB kontrollü)
+2. ☑ SQLAlchemy modelleri + ilk Alembic migration (SPEC §3'teki tüm tablolar, enum CHECK constraint'leri)
+3. ◐ Seed script'i (idempotent): kullanıcılar ☑, 2026–2027 tatilleri ☑, **örnek talepler → Aşama 5'e ertelendi**
+   (iş günü hesabı Aşama 4'te yazılacak; seed'de elle gün sayısı yazıp domain mantığını kopyalamamak için)
+4. ☑ `frontend/`: Vite + React 19 + TS, router, React Query, API istemcisi, health gösteren ana sayfa
+5. ☑ Dockerfile'lar + `docker-compose.yml` (`name: izin-takip`; db healthcheck → backend migrate+seed → nginx)
+6. ☑ pytest altyapısı: ayrı test DB'si, migration'larla şema, transaction rollback fixture'ı, `TestClient`
 - **DoD:** `docker compose down -v && docker compose up --build` → frontend açılıyor, `/api/health` 200,
   DB'de seed kullanıcıları var; `uv run pytest` (smoke test) ve `ruff` yeşil.
 - **Commitler:** backend iskeleti · modeller+migration · seed · frontend iskeleti · docker compose
@@ -39,6 +40,7 @@
 - **DoD:** domain testleri yeşil, domain modülü DB/FastAPI import etmiyor.
 
 ## Aşama 5 — Talep iş akışı API'si
+0. Seed'e örnek talepler (farklı durumlarda izin + avans; gün sayısı domain fonksiyonuyla hesaplanır)
 1. İzin: preview, create (SPEC §5.5 doğrulamaları), list (scope), detail, approve/reject/cancel
 2. İki adımlı durum makinesi (`domain/workflow.py`, saf fonksiyon): PENDING_MANAGER → PENDING_HR → APPROVED,
    yöneticisiz kullanıcı için PENDING_HR başlangıcı, kendi talebine karar yasağı, iptal kuralları
