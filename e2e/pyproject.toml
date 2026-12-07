@@ -1,0 +1,33 @@
+[project]
+name = "izin-takip-e2e"
+version = "0.1.0"
+description = "End-to-end browser tests against the running docker compose stack"
+requires-python = ">=3.12"
+dependencies = [
+    "pytest>=8.3",
+    "pytest-playwright>=0.7",
+]
+
+[tool.uv]
+package = false
+
+[dependency-groups]
+dev = ["ruff>=0.8"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# Overridable: uv run pytest --base-url http://host:port
+base_url = "http://localhost:3000"
+addopts = "--browser chromium --tracing retain-on-failure --screenshot only-on-failure --output test-results"
+# Raised inside the third-party pytest-base-url plugin (used by pytest-playwright), not our code.
+filterwarnings = ["ignore:Session-scoped fixtures defined as instance methods"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.ruff.format]
+line-ending = "lf"
