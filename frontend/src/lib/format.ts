@@ -27,7 +27,12 @@ export function todayIso(): string {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
 }
 
-/** Accepts "2500", "2500,5" or "2500.50"; the API receives a dot-decimal string. */
+/** Accepts "2500", "2500,5", "2.500,50", "100.000" or "2500.50"; returns a dot-decimal string. */
 export function normalizeAmount(input: string): string {
-  return input.trim().replace(/\s/g, '').replace(',', '.')
+  const s = input.replace(/\s/g, '')
+  // Turkish notation "2.500,50": dots group thousands, the comma is the decimal separator.
+  if (s.includes(',')) return s.replace(/\./g, '').replace(',', '.')
+  // "100.000" (only three-digit groups after dots) is a thousands-grouped integer, not 100.0.
+  if (/^\d{1,3}(\.\d{3})+$/.test(s)) return s.replace(/\./g, '')
+  return s
 }

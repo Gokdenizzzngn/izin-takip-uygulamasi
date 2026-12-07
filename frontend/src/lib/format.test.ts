@@ -24,6 +24,13 @@ describe('format helpers', () => {
     ['2500,5', '2500.5'],
     [' 2 500,75 ', '2500.75'],
     ['2500.50', '2500.50'],
+    // Turkish style: dot groups thousands, comma is the decimal separator
+    ['2.500,50', '2500.50'],
+    ['100.000', '100000'],
+    ['1.250.000,5', '1250000.5'],
+    // a dot not followed by exactly three-digit groups stays a decimal point
+    ['2.5', '2.5'],
+    ['2500.5', '2500.5'],
   ])('normalizes amount %j to %j', (input, expected) => {
     expect(normalizeAmount(input)).toBe(expected)
   })
