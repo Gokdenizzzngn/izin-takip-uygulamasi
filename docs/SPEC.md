@@ -54,6 +54,11 @@ hire_date (date), is_active, created_at`
 - **[V]** Kullanıcının yöneticisi kaldırılırsa `PENDING_MANAGER` durumundaki talepleri `PENDING_HR`'a taşınır
   (aksi halde hiçbir onaylayıcıya düşmeyip takılı kalırlardı). Yönetici değiştirilirse bekleyen yönetici
   adımı yeni yöneticiye geçer.
+- **[V]** Pasif bir kullanıcı yeniden aktifleştirilirken mevcut yöneticisi tekrar doğrulanır: o arada
+  pasifleştirilmiş veya EMPLOYEE'ye düşürülmüşse → `422 invalid_manager` (aynı istekte geçerli yeni yönetici
+  verilebilir). Aksi halde talepleri onaylayamayacak birine giderdi.
+- **[V]** Sistemde her zaman en az bir aktif İK kalır: son aktif İK pasifleştirilemez veya rolü değiştirilemez
+  (`409 last_active_hr`). Aksi halde `PENDING_HR` talepler ve kullanıcı yönetimi kalıcı olarak kilitlenirdi.
 
 **LeaveRequest**
 `id, user_id, leave_type (ANNUAL|EXCUSE|UNPAID), start_date, end_date, working_days, reason,
@@ -182,6 +187,8 @@ available = remaining − pending          ← yeni talep için kullanılabilir 
 - Ekip üyeleri tablosu: ad, kıdem, kalan / kullanılabilir izin
 - Bugün ve bu hafta izinde olanlar
 - Özet sayılar: bekleyen talep sayısı, bu ay onaylanan izin günü, bekleyen avans toplamı
+  - **[V]** "Bu ay onaylanan izin günü" = `APPROVED` izinlerin (tüm türler) **bu takvim ayına düşen** iş
+    günleri. Ay sınırını aşan izin aylara bölünür; tamamen ay içindeki izin kayıtlı `working_days`'ini kullanır.
 
 **İK ekranları**
 - Tüm talepler (filtre: tür, durum, çalışan)
@@ -245,6 +252,8 @@ kuralları kendisi tekrar etmez.
 _(Şu an yok. Uygulama sırasında çıkanlar buraya eklenir.)_
 
 ## 12. Değişiklik geçmişi
+- **v1.3 (Aşama 8, kod incelemesi):** son aktif İK kuralı, yeniden aktifleştirmede yönetici kontrolü,
+  "bu ay onaylanan izin günü" tanımı eklendi (hepsi [V]; inceleme bulgularından).
 - **v1.2 (Aşama 5):** `scope=actionable`, `actions` alanı, 366 gün aralık sınırı, yönetici atama/kaldırma ve
   pasifleştirme kuralları eklendi (hepsi [V]; uygulama sırasında ortaya çıkan boşluklar).
 - **v1.1:** Kullanıcı geri bildirimi → tek adımlı yönetici onayı yerine **iki adımlı Yönetici → İK onayı**

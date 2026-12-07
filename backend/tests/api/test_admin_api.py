@@ -102,6 +102,38 @@ def test_manager_with_active_reports_cannot_be_deactivated_or_demoted(client, or
     assert error_code(patch(client, org.hr, org.manager.id, change), 409) == "has_active_reports"
 
 
+@pytest.mark.parametrize("manager_change", [{"is_active": False}, {"role": "EMPLOYEE"}])
+def test_reactivated_user_cannot_keep_a_manager_who_can_no_longer_approve(
+    client, org: Org, manager_change
+):
+    """Deactivating a manager is allowed once their reports are inactive; reactivating such a report
+    must not silently route requests to someone who cannot approve them (SPEC §3)."""
+    ok(patch(client, org.hr, org.outsider.id, {"is_active": False}))
+    ok(patch(client, org.hr, org.other_manager.id, manager_change))
+
+    res = patch(client, org.hr, org.outsider.id, {"is_active": True})
+    assert error_code(res, 422) == "invalid_manager"
+
+    # Reactivating together with a valid new manager works.
+    body = {"is_active": True, "manager_id": org.manager.id}
+    assert ok(patch(client, org.hr, org.outsider.id, body))["manager_id"] == org.manager.id
+
+
+@pytest.mark.parametrize("change", [{"is_active": False}, {"role": "MANAGER"}])
+def test_the_last_active_hr_cannot_be_deactivated_or_demoted(client, org: Org, change):
+    """Without an active HR every PENDING_HR request is stuck and nobody can fix it (SPEC §3)."""
+    ok(patch(client, org.hr, org.hr2.id, change))  # another HR still remains: allowed
+    assert error_code(patch(client, org.hr, org.hr.id, change), 409) == "last_active_hr"
+
+
+def test_inactive_hr_does_not_count_as_remaining_hr(client, org: Org):
+    ok(patch(client, org.hr, org.hr2.id, {"is_active": False}))
+    ok(patch(client, org.hr, org.hr2.id, {"role": "EMPLOYEE"}))  # demoting an inactive HR is fine
+    assert error_code(patch(client, org.hr, org.hr.id, {"role": "EMPLOYEE"}), 409) == (
+        "last_active_hr"
+    )
+
+
 def test_deactivated_user_loses_access(client, org: Org):
     ok(patch(client, org.hr, org.peer.id, {"is_active": False}))
     assert get(client, org.peer, "/api/me/balance").status_code == 401
@@ -183,4 +215,11 @@ def test_everyone_can_list_holidays_but_only_hr_can_change_them(client, org: Org
             client, org.manager, "/api/holidays", {"date": "2027-05-01", "name": "x y"}
         ).status_code
         == 403
+    )
+
+
+@pytest.mark.parametrize("year", [0, 10000, -1])
+def test_holiday_year_out_of_range_is_a_validation_error_not_a_crash(client, org: Org, year):
+    assert error_code(get(client, org.employee, "/api/holidays", year=year), 422) == (
+        "validation_error"
     )

@@ -109,6 +109,24 @@ MUTANTS = [
         "(end_date - start_date).days > MAX_LEAVE_RANGE_DAYS",
         "range limit off by one",
     ),
+    (
+        "app/domain/working_days.py",
+        "    lo, hi = max(start, period_start), min(end, period_end)",
+        "    lo, hi = start, end",
+        "period clipping removed",
+    ),
+    (
+        "app/domain/working_days.py",
+        "    if lo > hi:",
+        "    if lo >= hi:",
+        "one-day overlap ignored",
+    ),
+    (
+        "app/domain/working_days.py",
+        "    if (lo, hi) == (start, end):",
+        "    if lo == start:",
+        "stored count used for leave crossing period end",
+    ),
 ]
 
 # Service / API layer mutants, checked against the API integration tests (need the test DB).
@@ -208,6 +226,36 @@ SERVICE_MUTANTS = [
         "            LeaveRequest.start_date <= end,",
         "            LeaveRequest.start_date < end,",
         "on-leave-today misses leave starting today",
+    ),
+    (
+        "app/services/users.py",
+        "User.is_active.is_(True), User.id != user.id",
+        "User.id != user.id",
+        "inactive HR counted as remaining HR",
+    ),
+    (
+        "app/services/users.py",
+        '        and (deactivating or ("role" in fields and body.role not in (None, Role.HR)))',
+        "        and deactivating",
+        "last HR can demote themself",
+    ),
+    (
+        "app/services/users.py",
+        "        reactivating and user.manager_id is not None",
+        "        False and user.manager_id is not None",
+        "reactivation keeps an invalid manager",
+    ),
+    (
+        "app/routers/admin.py",
+        "Query(None, ge=1, le=9999)",
+        "None",
+        "holiday year unbounded (500)",
+    ),
+    (
+        "app/routers/team.py",
+        "            month_start,\n            month_end,",
+        "            leave.start_date,\n            leave.end_date,",
+        "monthly days not clipped to the month",
     ),
 ]
 

@@ -74,3 +74,30 @@ def test_actionable_count_differs_by_role(client, org: Org, who, expected):
     s = ok(get(client, getattr(org, who), "/api/dashboard/summary"))
 
     assert s["actionable_count"] == expected
+
+
+def test_monthly_approved_days_count_only_days_inside_the_month(client, org: Org):
+    """SPEC §7 'bu ay onaylanan izin günü': working days of approved leave that fall in this month.
+    A leave crossing the month boundary is split between the months it covers."""
+    from app.clock import get_today
+    from app.main import app
+
+    # 28–31 Dec (Mon–Thu) = 4 days in December, 1 Jan (Fri) + 4–8 Jan = 6 days in January.
+    crossing = ok(post_leave(client, org.employee, date(2026, 12, 28), date(2027, 1, 8)), 201)
+    assert crossing["working_days"] == 10
+    approve_both(client, org, crossing["id"])
+    # Unpaid leave counts too: these are days of leave, not balance usage.
+    unpaid = ok(
+        post_leave(client, org.peer, date(2026, 12, 9), date(2026, 12, 9), "UNPAID", "Taşınma"),
+        201,
+    )
+    approve_both(client, org, unpaid["id"])
+    # Pending leave in December does not count.
+    ok(post_leave(client, org.newcomer, date(2026, 12, 10), date(2026, 12, 10), "EXCUSE", "X"), 201)
+
+    december = ok(get(client, org.manager, "/api/dashboard/summary"))
+    assert december["approved_leave_days_this_month"] == 4 + 1
+
+    app.dependency_overrides[get_today] = lambda: date(2027, 1, 5)  # restored by the fixture
+    january = ok(get(client, org.manager, "/api/dashboard/summary"))
+    assert january["approved_leave_days_this_month"] == 6

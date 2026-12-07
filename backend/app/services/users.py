@@ -83,8 +83,34 @@ def update_user(db: Session, user: User, body: UserUpdate) -> User:
             _validate_manager(db, user.id, body.manager_id)
         user.manager_id = body.manager_id
 
+    reactivating = "is_active" in fields and body.is_active is True and not user.is_active
+    if (
+        reactivating and user.manager_id is not None
+    ):  # (a manager set in this PATCH is already applied)
+        # While the user was inactive their manager may have been deactivated or demoted
+        # (allowed then: no *active* reports). Re-check, or requests would go to a dead end.
+        _validate_manager(db, user.id, user.manager_id)
+
     deactivating = "is_active" in fields and body.is_active is False and user.is_active
     demoting = "role" in fields and body.role == Role.EMPLOYEE and user.role != Role.EMPLOYEE
+    leaving_hr = (
+        user.role == Role.HR
+        and user.is_active
+        and (deactivating or ("role" in fields and body.role not in (None, Role.HR)))
+    )
+    if leaving_hr:
+        other_active_hr = db.scalar(
+            select(
+                exists().where(User.role == Role.HR, User.is_active.is_(True), User.id != user.id)
+            )
+        )
+        if not other_active_hr:
+            raise conflict(
+                "last_active_hr",
+                "Sistemde en az bir aktif İK kullanıcısı kalmalı; aksi halde İK onayı bekleyen "
+                "talepler sonuçlanamaz.",
+            )
+
     if deactivating or demoting:
         has_active_reports = db.scalar(
             select(exists().where(User.manager_id == user.id, User.is_active.is_(True)))

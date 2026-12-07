@@ -4,7 +4,7 @@ from datetime import date
 
 import pytest
 
-from app.domain.working_days import count_working_days
+from app.domain.working_days import count_working_days, working_days_in_period
 
 NO_HOLIDAYS: frozenset[date] = frozenset()
 
@@ -58,3 +58,33 @@ def test_full_bayram_week_counts_only_remaining_workdays():
 def test_end_before_start_is_rejected():
     with pytest.raises(ValueError):
         count_working_days(date(2026, 12, 10), date(2026, 12, 9), NO_HOLIDAYS)
+
+
+# ---- share of a leave inside a period (dashboard "this month", SPEC §7)
+
+DEC = (date(2026, 12, 1), date(2026, 12, 31))
+
+
+def test_leave_inside_the_period_uses_its_stored_day_count():
+    # Stored count wins even if the holiday list changed since the request (SPEC §5.2).
+    days = working_days_in_period(date(2026, 12, 7), date(2026, 12, 11), 4, *DEC, holidays=set())
+    assert days == 4
+
+
+@pytest.mark.parametrize(
+    ("start", "end", "expected"),
+    [
+        (date(2026, 12, 28), date(2027, 1, 8), 4),  # runs into next month: Mon–Thu in December
+        (date(2026, 11, 26), date(2026, 12, 2), 2),  # started last month: 1–2 Dec
+        (date(2026, 11, 30), date(2027, 1, 4), 23),  # covers the whole month
+        (date(2026, 12, 31), date(2027, 1, 4), 1),  # only its first day is in December
+        (date(2027, 1, 4), date(2027, 1, 8), 0),  # entirely outside
+    ],
+)
+def test_leave_crossing_the_period_counts_only_days_inside(start, end, expected):
+    assert working_days_in_period(start, end, 999, *DEC, holidays=set()) == expected
+
+
+def test_holidays_inside_the_clipped_part_are_excluded():
+    holidays = {date(2026, 12, 29)}
+    assert working_days_in_period(date(2026, 12, 28), date(2027, 1, 8), 9, *DEC, holidays) == 3

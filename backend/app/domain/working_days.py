@@ -15,3 +15,24 @@ def count_working_days(start: date, end: date, holidays: Collection[date]) -> in
             total += 1
         day += timedelta(days=1)
     return total
+
+
+def working_days_in_period(
+    start: date,
+    end: date,
+    stored_days: int,
+    period_start: date,
+    period_end: date,
+    holidays: Collection[date],
+) -> int:
+    """Working days of the leave [start, end] that fall inside [period_start, period_end].
+
+    A leave entirely inside the period keeps its stored count (fixed at creation, SPEC §5.2);
+    only the clipped part of a leave crossing the period boundary is counted afresh.
+    """
+    lo, hi = max(start, period_start), min(end, period_end)
+    if lo > hi:
+        return 0
+    if (lo, hi) == (start, end):
+        return stored_days
+    return count_working_days(lo, hi, holidays)

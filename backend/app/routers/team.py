@@ -11,6 +11,7 @@ from app.clock import get_today
 from app.db import get_db
 from app.deps import get_current_user, require_roles
 from app.domain.enums import PENDING_STATUSES, RequestStatus, Role
+from app.domain.working_days import working_days_in_period
 from app.models import AdvanceRequest, LeaveRequest, User
 from app.schemas import (
     BalanceOut,
@@ -19,7 +20,7 @@ from app.schemas import (
     TeamMemberOut,
     UserBrief,
 )
-from app.services.balances import balance_for, balances_for, to_balance_out
+from app.services.balances import balance_for, balances_for, holidays_between, to_balance_out
 from app.services.requests import scoped_query
 
 router = APIRouter(prefix="/api", tags=["team"])
@@ -119,14 +120,18 @@ def dashboard_summary(
     ).one()
 
     month_start = today.replace(day=1)
-    next_month = (month_start + timedelta(days=32)).replace(day=1)
-    approved_days = db.scalar(
-        select(func.coalesce(func.sum(LeaveRequest.working_days), 0)).where(
-            LeaveRequest.user_id.in_(member_ids),
-            LeaveRequest.status == RequestStatus.APPROVED,
-            LeaveRequest.start_date >= month_start,
-            LeaveRequest.start_date < next_month,
+    month_end = (month_start + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+    month_holidays = holidays_between(db, month_start, month_end)
+    approved_days = sum(
+        working_days_in_period(
+            leave.start_date,
+            leave.end_date,
+            leave.working_days,
+            month_start,
+            month_end,
+            month_holidays,
         )
+        for leave in _approved_leaves_overlapping(db, member_ids, month_start, month_end)
     )
 
     week_start = today - timedelta(days=today.weekday())

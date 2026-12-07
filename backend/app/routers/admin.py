@@ -2,7 +2,7 @@
 
 from datetime import date
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy import exists, select
 from sqlalchemy.orm import Session, selectinload
 
@@ -23,6 +23,7 @@ from app.schemas import (
     UserUpdate,
 )
 from app.services.balances import balance_for, to_balance_out
+from app.services.requests import lock_user
 from app.services.users import create_user, get_user, update_user
 
 router = APIRouter(prefix="/api", tags=["admin"])
@@ -91,6 +92,9 @@ def add_adjustment(
     get_user(db, user_id)
     if body.days == 0:
         raise unprocessable("invalid_adjustment", "Düzeltme 0 gün olamaz.")
+    # Same lock as leave creation / final approval: a final approval running concurrently
+    # must not check the balance against a snapshot without this adjustment.
+    lock_user(db, user_id)
     adj = LeaveBalanceAdjustment(
         user_id=user_id, days=body.days, note=body.note, created_by_id=hr.id
     )
@@ -105,7 +109,7 @@ def add_adjustment(
 
 @router.get("/holidays", response_model=list[HolidayOut])
 def list_holidays(
-    year: int | None = None,
+    year: int | None = Query(None, ge=1, le=9999),
     db: Session = Depends(get_db),
     _: User = Depends(get_current_user),
 ) -> list[PublicHoliday]:
