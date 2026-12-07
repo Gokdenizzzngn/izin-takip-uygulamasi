@@ -64,13 +64,24 @@ SPEC v1.2'ye işlenen yeni kararlar: `scope=actionable`, `actions` alanı, 366 g
 - **Commitler:** (sapma) API tek commit: `main.py` tüm router'ları kaydettiği için gruplara bölmek ara
   commit'lerde kırık test demekti; CLAUDE.md "kırık testle commit atma" kuralı öncelikli tutuldu.
 
-## Aşama 6 — Arayüz
-1. Pano (bakiye kartı + son talepler), izin formu (iş günü ön izleme), avans formu, taleplerim
-2. Yönetici paneli: bekleyen talepler (onay / gerekçeli red modalı), ekip tablosu, izindekiler, özet kartlar
-3. İK: tüm talepler, kullanıcı yönetimi, tatiller, bakiye düzeltme
-4. Hata mesajlarının Türkçe ve anlaşılır gösterimi (API `code` → mesaj eşlemesi)
-- **Testler:** vitest ile form doğrulama ve hata eşleme.
-- **DoD:** Her rolün ana akışı tarayıcıda elle denendi; `npm test` ve `npm run lint` yeşil.
+## Aşama 6 — Arayüz ☑
+**Sonuç:** 4 sayfa (Pano, Taleplerim, Yönetici Paneli, İK İşlemleri), frontend 45 test (11 dosya), lint 0 uyarı,
+build yeşil; üç rol tarayıcıda (Playwright, compose stack'i) uçtan uca denendi.
+1. ☑ Pano (bakiye kartı + son talepler), izin formu (iş günü ön izlemesi **sunucudan**: tatil listesi
+   istemcide tekrarlanmaz), avans formu, taleplerim (izin/avans sekmeleri)
+2. ☑ Yönetici paneli: kararımı bekleyenler, özet kartlar, bugün/bu hafta izindekiler, ekip bakiye tablosu
+3. ☑ İK: tüm talepler (filtreli), kullanıcı yönetimi, tatiller, bakiye düzeltme + geçmişi
+4. ☑ Hatalar: (sapma) istemcide `code` → mesaj tablosu yerine API'nin Türkçe `message`'ı gösterilir; mesajlar
+   tek yerde (backend) kalır. Onay/iptal butonları API'nin `actions` alanından gelir, kural istemcide tekrarlanmaz.
+   (sapma) Red için modal yerine satır içi gerekçe alanı; gerekçe boşken "Reddet" pasif.
+- ☑ **Testler:** form ön izleme/gönderim/hata, red gerekçesi zorunluluğu, `actions`'a göre buton görünürlüğü,
+  iptal onayı, yönetici paneli, kullanıcı yönetimi (yönetici seçenekleri, döngü hatası, oluşturma), biçimlendirme.
+  Testler ilk çalıştırmada geçtiği için 2 bilinçli hata enjekte edildi (gerekçe trim'i, iptal butonu koşulu): ikisi de yakalandı.
+- ☑ **DoD / tarayıcı denemesi:** çalışan izin oluşturur (5 iş günü) → yönetici onaylar → İK onaylar → çalışanın
+  kullanılabilir bakiyesi 39 → 34; çalışan `/ik`'ye URL ile giremez; konsol hatası yok; İK sekmelerinin hepsi açıldı.
+- **Tarayıcıda bulunan hata:** `/ik`'de çıkış yapılınca "dönüş adresi" `/ik` olarak saklanıyor, sonraki kullanıcı
+  girişte oraya gidip "Erişim engellendi" görüyordu (React Router geçişi `startTransition` içinde, `logout` değil →
+  arada "kullanıcı yok, eski sayfa" render'ı). Önce kırmızı test (`App.logout.test.tsx`), sonra düzeltme.
 
 ## Aşama 7 — E2E testler
 1. `e2e/` pytest-playwright projesi, compose stack'ine karşı çalışır, testler kendi verisini API ile hazırlar
