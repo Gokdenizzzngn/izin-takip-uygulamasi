@@ -3,7 +3,6 @@ import { type FormEvent, useState } from 'react'
 import { api } from '../../api/endpoints'
 import { keys, useAdminMutation } from '../../api/queries'
 import { ROLE_LABELS, type Role, type UserAdmin } from '../../api/types'
-import { formatDate } from '../../lib/format'
 import { ErrorText, Loading } from '../common'
 
 const ROLES = Object.keys(ROLE_LABELS) as Role[]
@@ -166,7 +165,20 @@ function UserRow({ user, users }: { user: UserAdmin; users: UserAdmin[] }) {
           onChange={(manager_id) => update.mutate({ manager_id })}
         />
       </td>
-      <td>{formatDate(user.hire_date)}</td>
+      <td>
+        <input
+          type="date"
+          aria-label={`${user.full_name} işe giriş tarihi`}
+          value={user.hire_date}
+          disabled={update.isPending}
+          // Date inputs emit change only for a complete date; '' means the field was cleared.
+          onChange={(e) => {
+            if (e.target.value && e.target.value !== user.hire_date) {
+              update.mutate({ hire_date: e.target.value })
+            }
+          }}
+        />
+      </td>
       <td>
         <button
           type="button"

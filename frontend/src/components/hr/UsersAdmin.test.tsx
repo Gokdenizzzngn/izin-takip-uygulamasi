@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { UserAdmin } from '../../api/types'
@@ -79,6 +79,21 @@ describe('UsersAdmin', () => {
 
     expect(callsTo(api, 'PATCH /api/users/2')[0].body).toEqual({ manager_id: 1 })
     expect(await within(row).findByRole('alert')).toHaveTextContent('döngü')
+  })
+
+  it('lets HR correct a hire date, which drives seniority (SPEC §7)', async () => {
+    const api = mockApi({
+      'GET /api/users': USERS,
+      'PATCH /api/users/3': u(3, 'Ali Çalışan', 'EMPLOYEE', { hire_date: '2019-04-01' }),
+    })
+    renderWithAuth(<UsersAdmin />)
+
+    const input = await screen.findByLabelText('Ali Çalışan işe giriş tarihi')
+    expect(input).toHaveValue('2020-01-01')
+    fireEvent.change(input, { target: { value: '2019-04-01' } })
+
+    await waitFor(() => expect(callsTo(api, 'PATCH /api/users/3')).toHaveLength(1))
+    expect(callsTo(api, 'PATCH /api/users/3')[0].body).toEqual({ hire_date: '2019-04-01' })
   })
 
   it('creates a user with the form values', async () => {
