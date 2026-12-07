@@ -1,8 +1,26 @@
-from fastapi import Depends, FastAPI
+from fastapi import Depends, FastAPI, Request, status
+from fastapi.encoders import jsonable_encoder
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.db import get_db
+from app.routers import auth
+
+
+async def _validation_error_handler(_: Request, exc: RequestValidationError) -> JSONResponse:
+    # Keep the uniform {"detail": {"code", "message"}} shape (SPEC §8); field errors in "errors".
+    return JSONResponse(
+        status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+        content={
+            "detail": {
+                "code": "validation_error",
+                "message": "Gönderilen bilgiler geçersiz.",
+                "errors": jsonable_encoder(exc.errors()),
+            }
+        },
+    )
 
 
 def create_app() -> FastAPI:
@@ -12,6 +30,8 @@ def create_app() -> FastAPI:
         openapi_url="/api/openapi.json",
         docs_url="/api/docs",
     )
+    app.add_exception_handler(RequestValidationError, _validation_error_handler)
+    app.include_router(auth.router)
 
     @app.get("/api/health", tags=["health"])
     def health(db: Session = Depends(get_db)) -> dict[str, str]:

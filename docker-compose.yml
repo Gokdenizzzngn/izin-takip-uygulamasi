@@ -22,7 +22,7 @@ services:
     build: ./backend
     environment:
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-izin}:${POSTGRES_PASSWORD:-izin}@db:5432/${POSTGRES_DB:-izin_takip}
-      JWT_SECRET: ${JWT_SECRET:-dev-insecure-secret-change-me}
+      JWT_SECRET: ${JWT_SECRET:-dev-insecure-jwt-secret-change-me-in-production}
       SEED_PASSWORD: ${SEED_PASSWORD:-Demo123!}
     ports:
       - "8000:8000"
