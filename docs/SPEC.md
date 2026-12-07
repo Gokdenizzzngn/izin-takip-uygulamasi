@@ -47,8 +47,13 @@ arife günlerinin yarım gün sayılması.
 **User**
 `id, email (unique), full_name, password_hash, role (EMPLOYEE|MANAGER|HR), manager_id (nullable → User),
 hire_date (date), is_active, created_at`
-- `manager_id` döngü oluşturamaz; kullanıcı kendi yöneticisi olamaz.
+- `manager_id` döngü oluşturamaz; kullanıcı kendi yöneticisi olamaz (`422 manager_cycle`).
 - Pasif (`is_active=false`) kullanıcı giriş yapamaz.
+- **[V]** Yönetici olarak yalnızca aktif MANAGER veya HR rolündeki kullanıcı atanabilir (`422 invalid_manager`).
+- **[V]** Aktif çalışanı olan kullanıcı pasifleştirilemez veya EMPLOYEE rolüne düşürülemez (`409 has_active_reports`).
+- **[V]** Kullanıcının yöneticisi kaldırılırsa `PENDING_MANAGER` durumundaki talepleri `PENDING_HR`'a taşınır
+  (aksi halde hiçbir onaylayıcıya düşmeyip takılı kalırlardı). Yönetici değiştirilirse bekleyen yönetici
+  adımı yeni yöneticiye geçer.
 
 **LeaveRequest**
 `id, user_id, leave_type (ANNUAL|EXCUSE|UNPAID), start_date, end_date, working_days, reason,
@@ -153,6 +158,8 @@ available = remaining − pending          ← yeni talep için kullanılabilir 
    Yetersizse onay → `422 insufficient_balance`. Diğer bekleyen talepler bu kontrole dahil edilmez;
    onlar kendi onay anlarında aynı kontrolden geçer.
 7. `EXCUSE` ve `UNPAID` türlerinde `reason` boş olamaz.
+8. **[V]** Bir talep en fazla 366 takvim günü kapsayabilir → aksi halde `422 range_too_long`
+   (iş günü sayımını absürt aralıklara karşı da korur; ön izleme ucu için de geçerli).
 
 ## 6. Avans kuralları [V]
 - `0 < amount ≤ 100.000,00 TRY`, en fazla 2 ondalık basamak. Para birimi sabit `TRY`.
@@ -192,7 +199,7 @@ Tüm uçlar `/api` altında, JSON, `Authorization: Bearer <JWT>` (login hariç).
 | GET | `/me/balance` | giriş yapmış | kendi izin bakiyesi |
 | GET | `/leave-requests/preview?start_date&end_date` | giriş yapmış | iş günü ön izleme |
 | POST | `/leave-requests` | giriş yapmış | izin talebi oluştur |
-| GET | `/leave-requests?scope=mine\|team\|all&status=` | rol'e göre | listele (`team`: MANAGER/HR, `all`: HR) |
+| GET | `/leave-requests?scope=mine\|team\|actionable\|all&status=` | rol'e göre | listele (`team`: MANAGER/HR — doğrudan bağlılar, `actionable`: şu an benim kararımı bekleyenler, `all`: HR) |
 | GET | `/leave-requests/{id}` | sahibi / sahibin yöneticisi / HR | detay |
 | POST | `/leave-requests/{id}/approve` | sıradaki adımın onaylayıcısı | onayla (adım duruma göre belirlenir) |
 | POST | `/leave-requests/{id}/reject` | sıradaki adımın onaylayıcısı | reddet (`note` zorunlu) |
@@ -207,6 +214,10 @@ Tüm uçlar `/api` altında, JSON, `Authorization: Bearer <JWT>` (login hariç).
 
 **Hata kodları:** `401` kimlik yok/geçersiz · `403` yetki yok · `404` bulunamadı ·
 `409` durum/çakışma ihlali · `422` doğrulama/iş kuralı ihlali (gövdede makine okunur `code` alanı).
+
+**[V] Talep yanıtlarında `actions`:** Her talep, isteği yapan kullanıcıya göre `actions.can_decide` ve
+`actions.can_cancel` alanlarını taşır. Bunlar domain kurallarıyla hesaplanır; arayüz buton gösterimi için
+kuralları kendisi tekrar etmez.
 
 ## 9. Teknik gereksinimler
 - `docker compose up` ile db + backend + frontend ayağa kalkar; migration'lar ve seed otomatik çalışır.
@@ -234,6 +245,8 @@ Tüm uçlar `/api` altında, JSON, `Authorization: Bearer <JWT>` (login hariç).
 _(Şu an yok. Uygulama sırasında çıkanlar buraya eklenir.)_
 
 ## 12. Değişiklik geçmişi
+- **v1.2 (Aşama 5):** `scope=actionable`, `actions` alanı, 366 gün aralık sınırı, yönetici atama/kaldırma ve
+  pasifleştirme kuralları eklendi (hepsi [V]; uygulama sırasında ortaya çıkan boşluklar).
 - **v1.1:** Kullanıcı geri bildirimi → tek adımlı yönetici onayı yerine **iki adımlı Yönetici → İK onayı**
   (kullanıcı başta "sadece İK" istedi; görev metniyle çelişki bildirildi, iki adımlı akış seçildi).
   Onaylı **izin** başlangıçtan bir gün öncesine kadar iptal edilebilir; onaylı avans iptal edilemez.

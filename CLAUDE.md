@@ -78,3 +78,9 @@ docker-compose.yml
 - Docker Desktop kullanıcı dizinine kurulu; yeni açılmış shell'de `docker` PATH'te olmayabilir:
   `C:\Users\<kullanıcı>\AppData\Local\Programs\DockerDesktop\resources\bin`.
 - SQLAlchemy `Enum(native_enum=False)` için `create_constraint=True` şart; yoksa DB'de CHECK oluşmaz.
+- **Windows'ta yerel `uvicorn --workers N` kullanma:** ana süreç öldürülünce worker'lar öksüz kalıp portu
+  dinlemeye devam ediyor ve istekleri ESKİ kodla cevaplıyor (bir deneyi bu yüzden geçersiz sonuçla
+  tekrarlamak gerekti). Tek süreç yeterli; durdururken komut satırına göre öldür ve portun boş olduğunu doğrula.
+- Eşzamanlılık: bakiyeyi etkileyen yazımlar (talep oluşturma, son onay) talep sahibinin `users` satırını
+  `FOR UPDATE` ile kilitler (`services/requests.py: lock_user`). Kaldırılırsa çift rezervasyon olur
+  (deneyle doğrulandı: kilitsiz 10/10 turda bakiye aşıldı, kilitli 0/10).

@@ -45,19 +45,24 @@
   import yasağı) yeşil ve bozuk import ile kırmızıya döndüğü doğrulandı.
 - ☑ **Ek doğrulama:** `scripts/mutation_check.py` — 22 bilinçli hata enjekte edildi, 22'si de testlerce yakalandı.
 
-## Aşama 5 — Talep iş akışı API'si
-0. Seed'e örnek talepler (farklı durumlarda izin + avans; gün sayısı domain fonksiyonuyla hesaplanır)
-1. İzin: preview, create (SPEC §5.5 doğrulamaları), list (scope), detail, approve/reject/cancel
-2. İki adımlı durum makinesi (`domain/workflow.py`, saf fonksiyon): PENDING_MANAGER → PENDING_HR → APPROVED,
+## Aşama 5 — Talep iş akışı API'si ☑
+**Sonuç:** 22 uç, 93 API entegrasyon testi (backend toplam 233, coverage %98), mutasyon: domain 23/23 + API 16/16 yakalandı,
+compose stack'inde uçtan uca akış ve eşzamanlılık deneyi (kilitli 0/10, kilitsiz 10/10 çift rezervasyon).
+SPEC v1.2'ye işlenen yeni kararlar: `scope=actionable`, `actions` alanı, 366 gün sınırı, yönetici atama kuralları.
+
+0. ☑ Seed'e örnek talepler (bugüne göre göreli tarihler; her durumdan; haftanın her gününde geçerli olduğu test edildi)
+1. ☑ İzin: preview, create (SPEC §5.5 doğrulamaları), list (scope), detail, approve/reject/cancel
+2. ☑ İki adımlı durum makinesi (`domain/workflow.py`, saf fonksiyon): PENDING_MANAGER → PENDING_HR → APPROVED,
    yöneticisiz kullanıcı için PENDING_HR başlangıcı, kendi talebine karar yasağı, iptal kuralları
    (onaylı izin `bugün < start_date`); karar uçlarında `SELECT … FOR UPDATE`
-3. Avans: create (limit, tek pending), list, approve/reject/cancel
-4. `/me/balance`, `/team`, `/dashboard/summary`
-5. İK: `/users` CRUD (döngü kontrolü), `/holidays`, `/balance-adjustments`
+3. ☑ Avans: create (limit, tek pending), list, approve/reject/cancel
+4. ☑ `/me/balance`, `/team`, `/dashboard/summary`
+5. ☑ İK: `/users` CRUD (döngü kontrolü), `/holidays`, `/balance-adjustments`
 - **Testler:** rol × endpoint yetki matrisi, tüm 409/422 senaryoları, onay sonrası bakiye düşümü,
   red gerekçesi zorunluluğu, başka ekibin talebine 403.
-- **DoD:** pytest yeşil; coverage raporu domain + servis katmanında ≥ %85.
-- **Commitler:** endpoint grubu başına bir commit.
+- ☑ **DoD:** pytest yeşil; coverage domain %100, servis %94–99 (hedef ≥ %85).
+- **Commitler:** (sapma) API tek commit: `main.py` tüm router'ları kaydettiği için gruplara bölmek ara
+  commit'lerde kırık test demekti; CLAUDE.md "kırık testle commit atma" kuralı öncelikli tutuldu.
 
 ## Aşama 6 — Arayüz
 1. Pano (bakiye kartı + son talepler), izin formu (iş günü ön izleme), avans formu, taleplerim
