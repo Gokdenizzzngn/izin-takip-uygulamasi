@@ -82,6 +82,10 @@ PENDING_MANAGER / PENDING_HR ── talep sahibi iptali ──► CANCELLED
 - Yöneticisi olan kullanıcının talebi `PENDING_MANAGER`, yöneticisi olmayanınki `PENDING_HR` ile başlar.
 - Yönetici yalnızca `PENDING_MANAGER`, İK yalnızca `PENDING_HR` durumundaki talebe karar verebilir.
   Yanlış durumdaki talebe karar → `409 Conflict`.
+- Hata ayrımı: talebin hiçbir adımında onaylayıcı olmayan kullanıcı (veya kendi talebi) → `403`;
+  onaylayıcı olup talep onun adımında değilse ya da talep sonuçlanmışsa → `409`.
+- İK rolündeki bir kullanıcı aynı zamanda talep sahibinin yöneticisiyse her iki adıma da karar verebilir
+  (adımlar yine sırayla işler).
 - Reddetmede not (gerekçe) zorunludur; onayda isteğe bağlıdır. Karar veren ve zaman ilgili adımın
   alanlarına (`manager_*` / `hr_*`) yazılır.
 

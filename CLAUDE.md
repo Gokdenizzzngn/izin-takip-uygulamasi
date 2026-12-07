@@ -39,6 +39,8 @@ docker-compose.yml
 - Backend testleri: `docker compose up -d db` sonrası `cd backend && uv run pytest`
   (host'ta 5433 portundaki DB'de `izin_takip_test` veritabanını her oturumda sıfırdan kurar)
 - Backend lint: `cd backend && uv run ruff format . && uv run ruff check .`
+- Domain mutasyon kontrolü: `cd backend && uv run python scripts/mutation_check.py` (domain kuralı
+  değiştirince/eklerken çalıştır; hayatta kalan mutant = eksik test). Yeni kurala yeni mutant ekle.
 - Migration üretme: modeli değiştir → `cd backend && uv run alembic revision --autogenerate -m "..."`
   → üretilen dosyayı **oku ve doğrula** → `uv run alembic upgrade head`
 - Frontend testleri: `cd frontend && npm test` · lint: `npm run lint` · format: `npm run format`

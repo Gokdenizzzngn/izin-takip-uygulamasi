@@ -33,13 +33,17 @@
 - **DoD:** ☑ pytest + vitest + lint + build yeşil; compose stack'inde 3 rolle nginx üzerinden giriş doğrulandı (curl).
   Gerçek tarayıcı doğrulaması Aşama 7 (Playwright) ile yapılacak.
 
-## Aşama 4 — Domain mantığı (saf fonksiyonlar, TDD)
-1. `domain/working_days.py` — iş günü sayımı
-2. `domain/entitlement.py` — kıdeme göre kümülatif hak ediş
-3. `domain/balance.py` — earned/used/pending/remaining/available
-4. `domain/workflow.py` — iki adımlı onay ve iptal kuralları (Aşama 5'te API'ye bağlanır)
-- **Testler önce yazılır:** SPEC §10'daki sınır değerlerin tamamı.
-- **DoD:** domain testleri yeşil, domain modülü DB/FastAPI import etmiyor.
+## Aşama 4 — Domain mantığı (saf fonksiyonlar, TDD) ☑
+1. ☑ `domain/working_days.py` — iş günü sayımı
+2. ☑ `domain/entitlement.py` — kıdeme göre kümülatif hak ediş (29 Şubat dahil)
+3. ☑ `domain/balance.py` — earned/used/pending/remaining/available
+4. ☑ `domain/workflow.py` — iki adımlı onay ve iptal kuralları (Aşama 5'te API'ye bağlanır)
+5. ☑ `domain/requests.py` — SPEC §5.5 / §6 talep doğrulamaları (plana eklendi: bunlar da saf kurallar)
+6. ☑ `domain/errors.py` (403/409/422'ye eşlenecek domain hataları), `domain/enums.py` (models'tan taşındı)
+- ☑ **Testler önce yazıldı** ve kırmızı görüldü, sonra implementasyon: 110 domain testi.
+- ☑ **DoD:** domain testleri yeşil, domain coverage %100, mimari testi (domain → fastapi/sqlalchemy/app.db
+  import yasağı) yeşil ve bozuk import ile kırmızıya döndüğü doğrulandı.
+- ☑ **Ek doğrulama:** `scripts/mutation_check.py` — 22 bilinçli hata enjekte edildi, 22'si de testlerce yakalandı.
 
 ## Aşama 5 — Talep iş akışı API'si
 0. Seed'e örnek talepler (farklı durumlarda izin + avans; gün sayısı domain fonksiyonuyla hesaplanır)
