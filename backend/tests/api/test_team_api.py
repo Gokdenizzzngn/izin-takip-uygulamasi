@@ -1,0 +1,76 @@
+"""Team overview and manager/HR dashboard (SPEC §7)."""
+
+from datetime import date
+
+import pytest
+
+from tests.api.conftest import TODAY, Org
+from tests.api.helpers import LEAVE, act, error_code, get, ok, post_advance, post_leave
+
+
+def approve_both(client, org: Org, req_id: int, base: str = LEAVE) -> None:
+    ok(act(client, org.manager, base, req_id, "approve"))
+    ok(act(client, org.hr, base, req_id, "approve"))
+
+
+def test_manager_sees_only_direct_reports_with_balances(client, org: Org):
+    team = ok(get(client, org.manager, "/api/team"))
+
+    names = {m["user"]["full_name"] for m in team}
+    assert names == {"Çalışan", "Ekip Arkadaşı", "Yeni"}
+    employee = next(m for m in team if m["user"]["id"] == org.employee.id)
+    assert employee["balance"]["earned"] == 90
+    assert employee["balance"]["service_years"] == 6
+
+
+def test_hr_sees_every_active_user(client, org: Org):
+    team = ok(get(client, org.hr, "/api/team"))
+    assert len(team) == 8
+
+
+def test_employee_cannot_see_team(client, org: Org):
+    assert error_code(get(client, org.employee, "/api/team"), 403) == "forbidden"
+    assert error_code(get(client, org.employee, "/api/dashboard/summary"), 403) == "forbidden"
+
+
+def test_dashboard_summary_for_manager(client, org: Org):
+    # Approved leave covering today (Mon) and this week.
+    today_leave = ok(post_leave(client, org.employee, TODAY, date(2026, 12, 8)), 201)
+    approve_both(client, org, today_leave["id"])
+    # Pending items waiting for the manager.
+    ok(post_leave(client, org.peer, date(2026, 12, 21), date(2026, 12, 22)), 201)
+    ok(post_advance(client, org.peer, "1000.25"), 201)
+    ok(post_advance(client, org.employee, "500"), 201)
+    # Another team's activity must not leak in.
+    ok(post_advance(client, org.outsider, "9999"), 201)
+
+    s = ok(get(client, org.manager, "/api/dashboard/summary"))
+
+    assert s["actionable_count"] == 3  # 1 leave + 2 advances at the manager step
+    assert s["pending_leave_count"] == 1
+    assert s["pending_advance_count"] == 2
+    assert s["pending_advance_total"] == "1500.25"
+    assert s["approved_leave_days_this_month"] == 2
+    assert [x["user"]["id"] for x in s["on_leave_today"]] == [org.employee.id]
+    assert [x["user"]["id"] for x in s["on_leave_this_week"]] == [org.employee.id]
+
+
+def test_dashboard_week_excludes_leave_outside_this_week(client, org: Org):
+    later = ok(post_leave(client, org.employee, date(2026, 12, 15), date(2026, 12, 16)), 201)
+    approve_both(client, org, later["id"])
+
+    s = ok(get(client, org.manager, "/api/dashboard/summary"))
+
+    assert s["on_leave_today"] == []
+    assert s["on_leave_this_week"] == []
+    assert s["approved_leave_days_this_month"] == 2
+
+
+@pytest.mark.parametrize(("who", "expected"), [("manager", 1), ("hr", 1)])
+def test_actionable_count_differs_by_role(client, org: Org, who, expected):
+    ok(post_leave(client, org.employee, date(2026, 12, 21), date(2026, 12, 22)), 201)  # manager
+    ok(post_leave(client, org.other_manager, date(2026, 12, 21), date(2026, 12, 22)), 201)  # hr
+
+    s = ok(get(client, getattr(org, who), "/api/dashboard/summary"))
+
+    assert s["actionable_count"] == expected

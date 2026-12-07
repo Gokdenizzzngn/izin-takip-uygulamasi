@@ -6,7 +6,9 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.db import get_db
-from app.routers import auth
+from app.domain.errors import DomainError
+from app.errors import domain_error_handler
+from app.routers import admin, advance, auth, leave, team
 
 
 async def _validation_error_handler(_: Request, exc: RequestValidationError) -> JSONResponse:
@@ -31,7 +33,9 @@ def create_app() -> FastAPI:
         docs_url="/api/docs",
     )
     app.add_exception_handler(RequestValidationError, _validation_error_handler)
-    app.include_router(auth.router)
+    app.add_exception_handler(DomainError, domain_error_handler)
+    for module in (auth, leave, advance, team, admin):
+        app.include_router(module.router)
 
     @app.get("/api/health", tags=["health"])
     def health(db: Session = Depends(get_db)) -> dict[str, str]:
